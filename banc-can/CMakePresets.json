@@ -198,6 +198,46 @@
       }
     },
     {
+      "name": "n1-qualite",
+      "inherits": "n1",
+      "displayName": "N1 - controle de qualite du bus",
+      "description": "Controle de qualite, N1 recepteur : compte les trames et affiche envoyees / recues sur l'OLED. Bus avec transceivers, HSE.",
+      "binaryDir": "${sourceDir}/build/n1-qualite",
+      "cacheVariables": {
+        "BENCH_QUALITE": "ON"
+      }
+    },
+    {
+      "name": "n2-qualite",
+      "inherits": "n2",
+      "displayName": "N2 - controle de qualite du bus",
+      "description": "Controle de qualite, N2 recepteur : compte les trames et affiche envoyees / recues sur l'OLED. Bus avec transceivers, HSE.",
+      "binaryDir": "${sourceDir}/build/n2-qualite",
+      "cacheVariables": {
+        "BENCH_QUALITE": "ON"
+      }
+    },
+    {
+      "name": "n3-qualite",
+      "inherits": "n3",
+      "displayName": "N3 - controle de qualite du bus",
+      "description": "Controle de qualite, N3 recepteur : compte les trames et affiche envoyees / recues sur l'OLED. Bus avec transceivers, HSE.",
+      "binaryDir": "${sourceDir}/build/n3-qualite",
+      "cacheVariables": {
+        "BENCH_QUALITE": "ON"
+      }
+    },
+    {
+      "name": "n4-qualite",
+      "inherits": "n4",
+      "displayName": "N4 - controle de qualite du bus",
+      "description": "Controle de qualite, N4 emetteur : 6000 trames en une minute, puis bilan. Bus avec transceivers, HSE.",
+      "binaryDir": "${sourceDir}/build/n4-qualite",
+      "cacheVariables": {
+        "BENCH_QUALITE": "ON"
+      }
+    },
+    {
       "name": "n1-dialogue",
       "inherits": "n1",
       "displayName": "N1 - demonstration de dialogue texte",
@@ -244,6 +284,22 @@
     {
       "name": "n2-scope-direct",
       "configurePreset": "n2-scope-direct"
+    },
+    {
+      "name": "n1-qualite",
+      "configurePreset": "n1-qualite"
+    },
+    {
+      "name": "n2-qualite",
+      "configurePreset": "n2-qualite"
+    },
+    {
+      "name": "n3-qualite",
+      "configurePreset": "n3-qualite"
+    },
+    {
+      "name": "n4-qualite",
+      "configurePreset": "n4-qualite"
     },
     {
       "name": "n1-dialogue",

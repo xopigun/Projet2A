@@ -82,6 +82,7 @@ add_library(bench_app STATIC
     ${COMMON}/app/slcan.c
     ${COMMON}/app/traffic.c
     ${COMMON}/app/rx_quality.c
+    ${COMMON}/app/qualite.c
     ${COMMON}/app/screen.c
     ${COMMON}/util/font5x7.c
 )
@@ -112,6 +113,7 @@ set(ENTRY ${CMAKE_CURRENT_SOURCE_DIR}/entry)
 option(BENCH_SELFTEST "Compiler l'autotest de mise en route au lieu du firmware" OFF)
 option(BENCH_SCOPE "Compiler les trames fixes pour l'oscilloscope (N1 et N2) au lieu du firmware" OFF)
 option(BENCH_DIALOGUE "Compiler la demonstration de dialogue texte (N1, N2, N3) au lieu du firmware" OFF)
+option(BENCH_QUALITE "Compiler le controle de qualite du bus (N4 emet, N1 a N3 comptent) au lieu du firmware" OFF)
 
 # Bus direct : deux cartes reliées fil à fil, sans transceiver (essai sur table).
 option(BENCH_CAN_DIRECT "TX a drain ouvert pour un bus direct sans transceiver" OFF)
@@ -120,7 +122,10 @@ if(BENCH_CAN_DIRECT)
     message(WARNING "Bus direct sans transceiver : toutes les cartes reliees doivent porter "
                     "ce firmware, jamais un firmware normal (sortie push-pull).")
 endif()
-if(BENCH_DIALOGUE)
+if(BENCH_QUALITE)
+    set(BENCH_MAIN ${ENTRY}/qualite.c)
+    message(STATUS "Mode qualite : N4 emet 6000 trames en une minute, N1 a N3 les comptent")
+elseif(BENCH_DIALOGUE)
     set(BENCH_MAIN ${ENTRY}/dialogue.c)
     message(STATUS "Mode dialogue : N1 et N2 echangent du texte, reponse a l'appel du PC")
 elseif(BENCH_SCOPE)
