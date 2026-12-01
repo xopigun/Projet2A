@@ -131,7 +131,7 @@ def implantation():
     page = f"""<!doctype html><html lang="fr"><meta charset="utf-8">
 <title>Implantation carte porteuse</title>
 <style>@page {{ size: A4 landscape; margin: 10mm; }} body {{ font: 10pt Arial, sans-serif; margin: 0; }}
-h1 {{ font-size: 13pt; margin: 0 0 4mm; }} img {{ width: 100%; }}</style>
+h1 {{ font-size: 13pt; margin: 0 0 4mm; }} img {{ display: block; height: 170mm; margin: 0 auto; }}</style>
 <h1>Implantation, face avant — carte porteuse (G69)</h1>
 <img src="{svg.name}"></html>"""
     print_pdf(page, OUT / "implantation.pdf")
