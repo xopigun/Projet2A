@@ -191,7 +191,7 @@ def echelle_1():
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     GERBER.mkdir(parents=True)
-    cli("pcb", "export", "gerbers", "--layers", "F.Cu,B.Cu,Edge.Cuts,F.Silkscreen,B.Silkscreen,F.Paste,B.Paste",
+    cli("pcb", "export", "gerbers", "--layers", "F.Cu,B.Cu,Edge.Cuts,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,F.Paste,B.Paste",
         "--no-protel-ext", "-o", f"{GERBER}\\", str(PCB))
     cli("pcb", "export", "drill", "--format", "excellon", "--excellon-units", "mm",
         "--excellon-separate-th", "--generate-map", "--map-format", "pdf",
