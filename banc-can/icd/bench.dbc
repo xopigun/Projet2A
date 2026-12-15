@@ -156,8 +156,8 @@ BO_ 768 TEMP_BATTERY: 8 N3
  SG_ sensor_present : 55|1@1+ (1,0) [0|1] "" PC,N1,N2,N4
  SG_ frame_counter : 56|8@1+ (1,0) [0|255] "" PC,N1,N2,N4
 
-CM_ BO_ 16 "Ordre d'armement. À sa réception, chaque contendant place sa trame de test dans sa boîte d'émission et incrémente son compteur « ARM reçus ». Contenu nul.";
-CM_ BO_ 17 "Trame de 8 octets sans contenu utile : elle occupe le bus (environ 250 µs) le temps que tous les contendants aient armé. Contenu nul.";
+CM_ BO_ 16 "Ordre d'armement. À sa réception, chaque concurrent place sa trame de test dans sa boîte d'émission et incrémente son compteur « ARM reçus ». Contenu nul.";
+CM_ BO_ 17 "Trame de 8 octets sans contenu utile : elle occupe le bus (environ 250 µs) le temps que tous les nœuds concurrents aient armé. Contenu nul.";
 CM_ BO_ 18 "Commande de configuration d'un nœud pendant un test.";
 CM_ SG_ 18 target_node "Numéro du nœud visé ; 0 = tous les nœuds.";
 CM_ SG_ 18 mode "0 normal, 1 babbling idiot, 2 débit erroné (250 kbit/s), 3 DLC incohérent, 4 silencieux (couvre aussi l'arrêt d'acquittement), 5 bus-off maintenu.";
@@ -250,13 +250,13 @@ CM_ SG_ 1932 frames_lost "Trames manquées sur la fenêtre (saut de compteur), s
 CM_ SG_ 1932 frames_bad "Trames abîmées sur la fenêtre (DLC, somme de contrôle, contenu), saturant.";
 CM_ SG_ 1932 frames_late "Trames hors tolérance de période sur la fenêtre, saturant.";
 CM_ SG_ 1932 report_counter "Incrémenté à chaque rapport ; un saut signale un rapport perdu.";
-CM_ BO_ 256 "Commande énergie émise périodiquement par N1 ; contendant de rang 1 attendu.";
+CM_ BO_ 256 "Commande énergie émise périodiquement par N1 ; concurrent de rang 1 attendu.";
 CM_ SG_ 256 command_counter "Incrémenté à chaque émission ; sert à détecter une trame manquante.";
 CM_ SG_ 256 checksum "Somme XOR des octets 0 à 6.";
-CM_ BO_ 512 "IMU et vitesse roue émises par N2 ; contendant de rang 2 attendu. Le capteur MPU-6050 (0x68) est utilisé s'il est détecté, sinon la séquence déterministe déclarée en bas de ce fichier prend le relais.";
+CM_ BO_ 512 "IMU et vitesse roue émises par N2 ; concurrent de rang 2 attendu. Le capteur MPU-6050 (0x68) est utilisé s'il est détecté, sinon la séquence déterministe déclarée en bas de ce fichier prend le relais.";
 CM_ SG_ 512 wheel_speed "Mesurée par capteur à effet Hall.";
 CM_ SG_ 512 sensor_present "1 si le capteur réel répond, 0 si la séquence simulée est utilisée.";
-CM_ BO_ 768 "Température et état batterie émis par N3 ; contendant de rang 3 attendu. Le DS18B20 est utilisé s'il est détecté, sinon la séquence déterministe.";
+CM_ BO_ 768 "Température et état batterie émis par N3 ; concurrent de rang 3 attendu. Le DS18B20 est utilisé s'il est détecté, sinon la séquence déterministe.";
 CM_ SG_ 768 temperature "Résolution native du DS18B20 (1/16 °C).";
 
 BA_DEF_ BO_  "GenMsgCycleTime" INT 0 65535;

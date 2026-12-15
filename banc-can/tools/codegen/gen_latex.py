@@ -11,6 +11,8 @@ dossier de définition.
 
 from __future__ import annotations
 
+import re
+
 from .model import Icd, Signal
 
 HEADER = """\
@@ -114,31 +116,60 @@ def generate_encoding_table(icd: Icd) -> str:
     return "\n".join(out)
 
 
+def _sender_fr(sender: str, count: int) -> str:
+    """Émetteur lisible en français (« any_node » et « self » sont des mots-clés de l'ICD)."""
+    if sender == "any_node":
+        return "nœud visé"
+    if sender == "self":
+        return "N1--N4" if count > 1 else "nœud"
+    return _escape(sender)
+
+
 def generate_reserved_table(icd: Icd) -> str:
     out = [
         HEADER,
         r"\begin{table}[H]",
         r"\centering\small",
-        r"\begin{tabular}{llll}",
+        # Colonne « Rôle » à largeur fixe : un commentaire long ne déborde plus de la page.
+        r"\begin{tabular}{l>{\raggedright\arraybackslash}p{3.3cm}l>{\raggedright\arraybackslash}p{6.4cm}}",
         r"\toprule",
         r"\textbf{Identifiant} & \textbf{Nom} & \textbf{Sens} & \textbf{Rôle} \\",
         r"\midrule",
     ]
 
     profile = icd.default
-    for message in profile.messages:
-        if message.kind != "service":
-            continue
-        direction = f"{_escape(message.sender)} $\\rightarrow$ " + _escape(
-            ", ".join(message.receivers)
+    services = [m for m in profile.messages if m.kind == "service"]
+    # Les messages déclinés par nœud (HEARTBEAT_N1..N4) tiennent sur une seule ligne.
+    rows: list[list] = []
+    for message in services:
+        match = re.fullmatch(r"(.+)_N(\d+)", message.name)
+        base = match.group(1) if match else None
+        if (
+            base
+            and rows
+            and rows[-1][0] == base
+            and rows[-1][1][-1].can_id + 1 == message.can_id
+        ):
+            rows[-1][1].append(message)
+        else:
+            rows.append([base if match else None, [message]])
+
+    for base, group in rows:
+        first, last = group[0], group[-1]
+        if len(group) > 1:
+            ident = rf"\texttt{{0x{first.can_id:03X}--0x{last.can_id:03X}}}"
+            name = (
+                rf"\texttt{{{_escape(first.name)}}} à \texttt{{{_escape(last.name)}}}"
+            )
+        else:
+            ident = rf"\texttt{{0x{first.can_id:03X}}}"
+            name = rf"\texttt{{{_escape(first.name)}}}"
+        direction = f"{_sender_fr(first.sender, len(group))} $\\rightarrow$ " + _escape(
+            ", ".join(first.receivers)
         )
-        comment = _escape(message.comment)
-        if len(comment) > 110:
-            comment = comment[:107] + "..."
-        out.append(
-            rf"\texttt{{0x{message.can_id:03X}}} & \texttt{{{_escape(message.name)}}} & "
-            rf"{direction} & {comment} \\"
-        )
+        # Première phrase seulement : le détail reste dans l'ICD.
+        comment = _escape(first.comment.split(". ")[0].rstrip("."))
+        out.append(rf"{ident} & {name} & {direction} & {comment} \\")
 
     out += [r"\midrule", r"\multicolumn{4}{l}{\textbf{Plages réservées au banc}} \\"]
     for reserved in profile.reserved_ranges:
