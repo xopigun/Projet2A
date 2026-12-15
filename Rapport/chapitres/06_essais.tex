@@ -1,0 +1,242 @@
+% =====================================================================
+\chapter{Essais et résultats}
+\label{chap:essais}
+% =====================================================================
+
+\section{Première trame vue à l'oscilloscope}
+\label{sec:oscillo}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[>=Stealth]
+    \node[anchor=south west,inner sep=0] (img) at (0,0) {\includegraphics[width=0.86\linewidth]{oscillo_0x20F.jpg}};
+    \begin{scope}[x={(img.south east)},y={(img.north west)}]
+      \tikzset{rep/.style={circle,fill=rouge,text=white,font=\small\bfseries,inner sep=1.5pt},
+               eti/.style={fill=white,rounded corners=1pt,font=\scriptsize\bfseries,inner sep=2pt}}
+      \node[rep] at (0.04,0.82) {1};
+      \node[rep] at (0.04,0.42) {2};
+      \node[rep] at (0.04,0.22) {3};
+      \draw[white,thick,densely dashed] (0.062,0.304) -- (0.805,0.286);
+      \node[eti] at (0.70,0.268) {seuil de décodage : \SI{-2.98}{V}};
+      \node[eti] (n1) at (0.215,0.272) {N1, non décodée};
+      \draw[white,thick,->] (n1.west) -- (0.097,0.322);
+      \node[eti] (n2) at (0.60,0.375) {N2, décodée};
+      \draw[white,thick,->] (n2.west) -- (0.470,0.325);
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Nos premières trames CAN, vues à l'oscilloscope. \textcircled{\scriptsize 1}
+  liste des trames décodées ; \textcircled{\scriptsize 2} signal du bus (voie 1) ;
+  \textcircled{\scriptsize 3} piste du décodeur. Étiquettes et seuil ajoutés sur la photo.}
+  \label{fig:oscillo}
+\end{figure}
+
+\subsection{Objectif et montage}
+
+Avant de câbler les transceivers, nous avons voulu vérifier qu'un STM32 émettait bien une
+trame CAN au bon format (figure~\ref{fig:oscillo}). L'essai a été fait sur table, avec un montage volontairement
+minimal :
+\begin{itemize}
+  \item \textbf{deux Nucleo-G431KB reliées directement}, sans transceiver : les broches
+        TX, configurées en drain ouvert, et RX des deux cartes sont réunies sur un même
+        fil. Un drain ouvert ne sait que tirer la ligne à 0 ; au repos, une résistance de
+        tirage la ramène à \SI{3.3}{V}. On retrouve ainsi le comportement du bus CAN
+        (section~\ref{sec:can-arbitrage}) : 0 est dominant, 1 récessif ;
+  \item \textbf{un firmware dédié à l'oscilloscope} : chaque carte émet une trame fixe,
+        facile à reconnaître. N1 émet l'identifiant \texttt{0x0F0} toutes les \SI{20}{ms}
+        et N2 l'identifiant \texttt{0x20F}, \SI{5}{ms} après N1 (ou toutes les
+        \SI{20}{ms} si N1 se tait). Les deux trames portent 4 octets,
+        \texttt{54 65 73 74}, soit « Test » en ASCII. Le contenu ne change jamais : le
+        CRC est donc toujours le même, et l'oscilloscope peut superposer les trames ;
+  \item \textbf{l'oscillateur interne} comme horloge : les ponts SB9 et SB10 n'étaient pas
+        encore soudés. Cet essai valide donc le format des trames, pas la précision du
+        débit (section~\ref{sec:quartz}).
+\end{itemize}
+
+\paragraph{Réglages de l'oscilloscope} (Keysight InfiniiVision DSO-X 2012A) :
+\begin{itemize}
+  \item sonde $\times$10 sur le fil du bus ; voie 1 en
+        couplage continu, \SI{2}{V/div} ;
+  \item base de temps \SI{1}{ms/div} : l'écran couvre \SI{10}{ms}, et la mémoire
+        d'acquisition conserve plusieurs trames de part et d'autre ;
+  \item déclenchement sur le front descendant du bus, c'est-à-dire sur le bit SOF qui
+        ouvre chaque trame ;
+  \item décodage série activé (touche \emph{Serial}, mode CAN, \SI{500}{kbit/s},
+        source voie 1) : l'oscilloscope reconstitue lui-même les trames et les liste.
+\end{itemize}
+
+\subsection{Ce qu'on voit sur la photo}
+
+\paragraph{\textcircled{\scriptsize 1} La liste des trames.} C'est la partie la plus
+parlante. Chaque ligne est une trame reconstituée par l'oscilloscope :
+\begin{itemize}
+  \item \textbf{Temps} : \SI{-40}{ms}, \SI{-20}{ms}, environ 0, \SI{+20}{ms},
+        \SI{+40}{ms}, comptés depuis l'instant du déclenchement. Les trames se suivent
+        exactement toutes les \SI{20}{ms} : la cadence du firmware est respectée. La ligne
+        à \SI{-3.2}{\micro s} est la trame qui a déclenché l'acquisition ;
+  \item \textbf{ID} : \texttt{20F}, l'identifiant de N2. C'est donc N2 qui parle ;
+  \item \textbf{Type} : \emph{Data}, une trame de données ; \textbf{DLC} : 4 octets ;
+  \item \textbf{Données} : \texttt{54 65 73 74}, soit « Test » ;
+  \item \textbf{CRC} : \texttt{1C62}, identique sur toutes les trames, comme attendu
+        pour un contenu fixe ;
+  \item \textbf{Erreurs} : colonne vide. Aucune erreur de format, de bourrage ou de CRC,
+        et chaque trame a été acquittée (sinon N2 l'aurait réémise aussitôt, au lieu
+        d'attendre \SI{20}{ms}).
+\end{itemize}
+Seul N2 apparaît dans la liste, alors que N1 émet aussi : l'explication est donnée plus bas.
+
+\paragraph{\textcircled{\scriptsize 2} Le signal du bus.} À \SI{1}{ms/div}, une trame
+de 82 bits (\SI{164}{\micro s}) n'occupe qu'un sixième de division : elle apparaît comme
+un fin pic vers le bas, car les bits dominants tirent la ligne à \SI{0}{V}. Entre les trames, le bus est au repos (récessif, niveau haut). Pour lire les bits
+un par un, il faudrait passer à \SI{20}{\micro s/div} : la trame occuperait alors huit
+divisions. C'est ce que fera le test T2. Les deux lignes orange pointillées sont les repères
+de la mesure crête à crête.
+
+\paragraph{\textcircled{\scriptsize 3} La piste du décodeur} (ligne bleue S\textsubscript{1})
+marque d'un bloc chaque trame que l'oscilloscope a réussi à décoder. Ici, c'est la ligne
+sélectionnée dans la liste, à \SI{-20}{ms}.
+
+\subsection{Pourquoi deux trames à l'écran, et une seule décodée ?}
+
+Le signal \textcircled{\scriptsize 2} montre deux paquets, mais la piste
+\textcircled{\scriptsize 3} n'en marque qu'un.
+
+\paragraph{Le premier paquet est la trame de N1.} Les deux paquets sont séparés d'un peu
+moins de 5 divisions, soit environ \SI{5}{ms}. Ce n'est pas la période de \SI{20}{ms} :
+c'est le délai programmé entre la trame de N1 et la réponse de N2. La période de
+\SI{20}{ms} sépare deux trames du \emph{même} nœud ; l'écran ne couvrant que \SI{10}{ms},
+on ne voit qu'une trame de chaque. Le premier paquet a aussi la durée d'une trame
+(environ \SI{0.16}{ms}) et la même amplitude que le second (environ \SI{3}{V}).
+
+\paragraph{Elle n'atteint pas le seuil du décodeur.} L'oscilloscope lit un 0 quand la
+tension passe sous un seuil fixe, réglé ici à \SI{-2.98}{V} (affiché en haut à droite).
+Or la ligne de repos monte et descend de plusieurs volts :
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{|l|c|c|l|}
+\hline
+\textbf{Paquet} & \textbf{Niveau haut} & \textbf{Niveau bas} & \textbf{Par rapport au seuil de \SI{-2.98}{V}} \\ \hline
+N1 (\texttt{0x0F0}) & $\approx$ \SI{+1.4}{V} & $\approx$ \SI{-1.7}{V} & toujours au-dessus : aucun bit vu \\ \hline
+N2 (\texttt{0x20F}) & $\approx$ \SI{-1.5}{V} & $\approx$ \SI{-4.6}{V} & traversé à chaque bit : décodée \\ \hline
+\end{tabular}
+\caption{Niveaux des deux paquets, lus sur la photo.}
+\label{tab:seuil-oscillo}
+\end{table}
+
+Pour le décodeur, il ne s'est donc rien passé pendant la trame de N1. C'est un défaut de
+la mesure, pas du bus.
+
+\paragraph{D'où vient cette ondulation ?} Un signal logique devrait rester entre 0 et
+\SI{3.3}{V}. Le voir descendre à \SI{-4.6}{V} indique que la sonde n'avait pas une bonne
+référence de masse. La cause la plus probable est le \SI{50}{Hz} du secteur, capté par la
+sonde. Sa période est justement de \SI{20}{ms}, comme celle de nos trames : N1 tombe
+toujours sur la partie haute de l'ondulation et N2 sur la partie basse, ce qui explique que
+les cinq lignes de la liste soient toutes de N2. Pour décoder les deux nœuds, il faut
+brancher correctement la pince de masse et régler le seuil au milieu du signal, vers
+\SI{1.6}{V}. Sur le bus réel, la mesure entre \texttt{CAN\_H} et \texttt{CAN\_L} supprime ce
+problème, car l'ondulation est la même sur les deux fils.
+
+\subsection{Ce que l'essai prouve, et ce qu'il ne prouve pas}
+
+\begin{itemize}
+  \item \textbf{Prouvé} : le contrôleur CAN du STM32 produit des trames au bon format,
+        avec le bon identifiant, les bonnes données et un CRC correct ; le firmware émet
+        à la bonne cadence ; l'autre carte acquitte.
+  \item \textbf{Non prouvé} : la précision du débit, puisque les cartes tournaient sur
+        leur oscillateur interne et que le décodeur de l'oscilloscope tolère lui-même un
+        léger écart. La mesure précise du temps de bit
+        (\SI{2.000}{\micro s} attendus), sur des cartes à quartz et avec une sonde
+        différentielle entre \texttt{CAN\_H} et \texttt{CAN\_L}, est l'objet du test T2.
+\end{itemize}
+
+\section{Diagnostic d'une panne réelle du bus}
+\label{sec:panne}
+
+Fin novembre, le bus câblé en fils volants est devenu instable. Le diagnostic a croisé
+deux sources : les trames vues par l'adaptateur ZLG, et les registres du contrôleur CAN
+de chaque nœud, lus en marche par le ST-Link sans perturber le bus.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{2.6cm}|L|L|}
+\hline
+\textbf{Étape} & \textbf{Mesure} & \textbf{Conclusion} \\ \hline
+1. Bus instable &
+  trame \texttt{0x300} de N3 répétée environ 900 fois/s ; N3 n'a reçu aucune trame,
+  TEC $\approx$ 224 ; N1 et N2 ne passent que 3 trames/s au lieu de 50 &
+  N3 n'entend pas les autres. Il ne voit jamais l'acquittement et réémet sans fin ; ses
+  réémissions continues saturent le bus. \\ \hline
+2. N3 débranché &
+  50,0 et 49,8 trames/s ; TEC = REC = 0 sur N1, N2, N4 &
+  le défaut est sur la branche de N3. \\ \hline
+3. Câblage refait &
+  plus aucune trame ; broche RX lue à 0 sur les 4 nœuds &
+  la sortie RX est alimentée par VIO : le \SI{3.3}{V} logique et la masse des
+  transceivers n'étaient pas câblés. \\ \hline
+4. VIO et masse ajoutés &
+  N1, N3, N4 : 50,1 et 50,2 trames/s, TEC = REC = 0 ; N2 absent de la mesure &
+  trois nœuds sur quatre sans erreur ; N3 revient, c'était bien le câblage. N2 restait
+  muet : problème de connexion sur sa branche, à vérifier lors du passage sur carte
+  porteuse. \\ \hline
+5. On touche un fil &
+  tous les nœuds passent en \emph{bus-off} &
+  un contact intermittent fait relire un bit différent de celui émis : $+8$ par erreur
+  jusqu'à 255. D'où la décision de faire des cartes porteuses. \\ \hline
+\end{tabularx}
+\caption{Étapes du diagnostic de la panne de fin novembre.}
+\label{tab:panne}
+\end{table}
+
+\section{Mesure de référence de la qualité}
+
+Chaque nœud vérifie le compteur, la somme de contrôle et la période de chaque trame
+reçue, et publie un bilan toutes les \SI{500}{ms} ; le PC l'enregistre. Le
+tableau~\ref{tab:qualite} constitue l'état de référence du bus : la même mesure, refaite
+en janvier avec les cartes porteuses, chiffrera le gain obtenu.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{3.5cm}|L|L|L|}
+\hline
+\textbf{Indicateur} & \textbf{Fils volants, en panne (fin nov.)} &
+  \textbf{Après recâblage (3 nœuds)} & \textbf{Attendu avec les cartes porteuses} \\ \hline
+Trames \texttt{ENERGY\_COMMAND} reçues par seconde & $\approx 3$ / 50 & 50,1 / 50 & 50 / 50 \\ \hline
+Compteurs TEC / REC & TEC $\approx$ 224, \emph{bus-off} & 0 / 0 & 0 / 0 \\ \hline
+Trames perdues (P) & $\approx 3\,000$ cumulées sur N2 &
+  0 sur plus de 7\,000 (N4) ; $\approx 40$ au démarrage (N1, N3) & 0, démarrage compris \\ \hline
+Trames abîmées (A) / en retard (R) & $\approx 1\,900$ / $\approx 2\,200$ &
+  0 / 0 (N4) ; 3 retards au démarrage & 0 / 0 \\ \hline
+Nœuds qui communiquent & 2 sur 4, par intermittence & 3 sur 4 & 4 sur 4 \\ \hline
+Tenue à la manipulation & — & \emph{bus-off} dès qu'on touche un fil & aucune coupure \\ \hline
+\end{tabularx}
+\caption{Qualité du bus : état de référence et objectif.}
+\label{tab:qualite}
+\end{table}
+
+Les quelque 40 pertes au démarrage s'expliquent probablement par la mise sous tension non
+simultanée des cartes : un nœud qui démarre après les autres voit un saut dans leur
+compteur de trame et le compte comme des pertes.
+
+\section{Protocole de validation à venir}
+
+Les sept tests du protocole seront menés de janvier à mars sur le banc complet :
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{0.8cm}|P{4cm}|L|}
+\hline
+\textbf{Test} & \textbf{Objet} & \textbf{Ce qu'il prouve} \\ \hline
+T1 & câblage, terminaisons & \SI{60}{\ohm} hors tension ; un câblage faux fausse tous
+  les autres tests, d'où sa place en premier. \\ \hline
+T2 & débit (oscilloscope) & bit de \SI{2}{\micro s}, lecture au bon moment. \\ \hline
+T3 & arbitrage & la trame la plus prioritaire gagne toujours. \\ \hline
+T4 & encodage ICD & la carte et le PC codent pareil. Déjà validé côté logiciel
+  (292 cas au vert, section~\ref{sec:tests-logiciels}) ; reste à le rejouer sur le banc
+  matériel complet. \\ \hline
+T5 & pannes physiques SW1 à SW3 & le bus survit à une panne de fils. \\ \hline
+T6 & pannes logicielles de N4 & un nœud fou ne perturbe pas les nœuds sains. \\ \hline
+T7 & isolation galvanique & préparé pour un futur nœud isolé (partenaires en
+  \SI{48}{V}) ; seul le squelette du test existe. \\ \hline
+\end{tabularx}
+\caption{Les sept tests du protocole de validation.}
+\end{table}

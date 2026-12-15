@@ -1,0 +1,250 @@
+% =====================================================================
+\chapter{Pilotage du projet}
+\label{chap:gestion}
+% =====================================================================
+
+\section{Organisation}
+
+\subsection{Découpage en lots}
+
+Le projet est découpé en six lots, chacun aboutissant à un livrable vérifiable :
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{1cm}|P{4.5cm}|L|}
+\hline
+\textbf{Lot} & \textbf{Contenu} & \textbf{État au \docdate} \\ \hline
+L0 & Pilotage & en cours : planning, RACI, risques, budget. \\ \hline
+L1 & Standard et ICD & réalisé ; retours des partenaires attendus. \\ \hline
+L2 & Banc de test (matériel) & banc câblé ; cartes commandées. \\ \hline
+L3 & Briques logicielles & firmware, logiciel PC, simulation réalisés et testés. \\ \hline
+L4 & Mesures et validation & mise en route et diagnostic faits ; T1 à T7 à venir. \\ \hline
+L5 & Livrables évalués & soutenance de mi-parcours faite ; version 1.0 du rapport. \\ \hline
+\end{tabularx}
+\caption{Lots du projet.}
+\end{table}
+
+\subsection{Répartition des rôles}
+
+\begin{itemize}
+  \item \textbf{Hugo Mathoux} : achats, schémas et PCB, logiciel.
+  \item \textbf{Samuel Gomri} : montage physique et câblage du banc.
+  \item \textbf{Dylan Kiati} : soudure, tests à l'oscilloscope, planning et Gantt.
+  \item \textbf{Ensemble} : cadrage, risques, rapport et soutenances.
+\end{itemize}
+
+\subsection{Jalons}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Jalon} & \textbf{Prévu} & \textbf{État} \\ \hline
+Matériel commandé & 06/10/2026 & \textcolor{rouge}{en retard} : dernières pièces à commander en décembre \\ \hline
+Les 4 cartes communiquent & 17/11/2026 & \textcolor{rouge}{décalé} à janvier 2027 \\ \hline
+Soutenance de mi-parcours & 08/12/2026 & \textcolor{vert}{fait} \\ \hline
+Dossier final & 30/03/2027 & à venir \\ \hline
+Soutenance finale et démonstration & 06/04/2027 & à venir \\ \hline
+\end{tabular}
+\caption{Jalons du projet.}
+\end{table}
+
+\paragraph{Pourquoi les achats sont en retard.} Trois causes se sont enchaînées :
+\begin{enumerate}
+  \item le CANable a été refusé tardivement, et il a fallu concevoir un adaptateur, donc
+        commander de nouveaux composants ;
+  \item les fils Dupont se sont révélés insuffisants sur le banc, d'où les cartes
+        porteuses ;
+  \item les fournisseurs étant imposés, le CH340C a longtemps semblé introuvable en
+        France. Il a été trouvé trop tard pour passer par une commande de l'école : nous
+        l'achetons nous-mêmes.
+\end{enumerate}
+Ce retard reste rattrapable grâce à la marge de février et mars.
+
+\section{Planning}
+
+Le projet s'étend du 1\textsuperscript{er} septembre 2026 au 6 avril 2027, au rythme
+de 24 séances le mardi, complétées par du travail hors séance. Les figures~\ref{fig:gantt1}
+et~\ref{fig:gantt2} détaillent les tâches de chaque lot, leur responsable et les jalons :
+soutenance de mi-parcours le 8 décembre, dossier final le 30 mars et soutenance finale le
+6 avril.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\linewidth]{gantt_1.png}
+  \caption{Diagramme de Gantt (1/2) : lots L0 à L2.}
+  \label{fig:gantt1}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\linewidth]{gantt_2.png}
+  \caption{Diagramme de Gantt (2/2) : lots L3 à L5 et jalons. Le projet compte 24
+  séances (mardis) ; les pointillés marquent les vacances, les couleurs le responsable.}
+  \label{fig:gantt2}
+\end{figure}
+
+\section{Avancement}
+
+Le pourcentage indique la part des livrables \emph{finis et vérifiés}. Aucune phase n'est
+annoncée au-delà de \SI{80}{\percent} : tant qu'un livrable n'est pas validé sur le
+matériel réel, il n'est pas compté comme fini.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{2.6cm}|c|L|}
+\hline
+\textbf{Phase} & \textbf{Avancement} & \textbf{Commentaire} \\ \hline
+Cadrage & \SI{80}{\percent} & cadrage, RACI et risques faits ; fiches des partenaires
+  manquantes. \\ \hline
+Conception & \SI{70}{\percent} & standard et logiciel faits ; deux cartes dessinées et
+  relues, pas encore validées sur une vraie carte. \\ \hline
+Réalisation & \SI{35}{\percent} & banc câblé à la main (3 nœuds) ; PCB pas encore
+  reçus. \\ \hline
+Tests & \SI{15}{\percent} & mise en route et diagnostic faits ; T1 à T7 à venir. \\ \hline
+Rendu final & \SI{5}{\percent} & version 1.0 de ce rapport ; soutenance d'avril. \\ \hline
+\end{tabularx}
+\caption{Avancement par phase.}
+\end{table}
+
+\subsection{Bilan d'étape}
+
+\begin{itemize}
+  \item \textbf{Ce qui marche} : le standard, le logiciel et la simulation ; trois nœuds
+        sans erreur ; deux cartes conçues, relues et commandées.
+  \item \textbf{Ce qui reste} : commander le CH340C et la fiche USB-A ; réceptionner les
+        commandes en cours ; souder et tester les cartes ; ajouter
+        le quatrième nœud ; mener les sept tests du protocole.
+  \item \textbf{Ce qui bloque} : le délai des PCB (fabrication, transport, douane) et les
+        fiches ICD des partenaires, deux éléments hors de notre main.
+\end{itemize}
+
+\subsection{Chemin critique}
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[>=Stealth, node distance=0.35cm, etape/.style={draw,rounded corners=2pt,
+  fill=fondgris,align=center,font=\small,minimum height=1.1cm,text width=2cm}]
+  \node[etape] (a) {PCB\\commandés\\\scriptsize décembre};
+  \node[etape, right=of a] (b) {Réception\\\scriptsize fin déc.--janv.};
+  \node[etape, right=of b] (c) {Soudure, test\\\scriptsize janvier};
+  \node[etape, right=of c] (d) {4 nœuds sur cartes\\\scriptsize janvier};
+  \node[etape, right=of d] (e) {T1 à T7\\\scriptsize janv.--mars};
+  \node[etape, right=of e, fill=bordeaux!15] (f) {Dossier\\\scriptsize 30/03};
+  \foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[->,thick] (\x) -- (\y);
+\end{tikzpicture}
+\caption{Chemin critique du projet, de la commande des PCB au dossier final.}
+\label{fig:chemin-critique}
+\end{figure}
+
+Les PCB sont sur le chemin critique : les tests sérieux demandent un banc fiable, donc les
+cartes porteuses. \textbf{Solution de repli} : si les PCB arrivent tard, les tests seront
+menés sur le câblage actuel, qui fonctionne déjà sans erreur sur trois nœuds.
+
+\section{Risques et opportunités}
+
+La criticité d'un risque vaut probabilité $\times$ impact, chacun noté de 1 à 5 : vert
+jusqu'à 4, jaune jusqu'à 9, orange jusqu'à 14, rouge au-delà. La
+figure~\ref{fig:matrice-risques} place les risques suivis ; le registre complet, avec les
+parades, est donné en annexe~\ref{ann:risques}.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.6\linewidth]{matrice_risques.png}
+  \caption{Matrice des risques au \docdate{} (probabilité en ordonnée, impact en
+  abscisse). N4 et N5, rencontrés cet automne, sont résolus.}
+  \label{fig:matrice-risques}
+\end{figure}
+
+\paragraph{Risques critiques.}
+\begin{itemize}
+  \item \textbf{N1, fils volants instables (16)} : rencontré, il a provoqué la panne de
+        novembre. Parade : les cartes porteuses et les bornes Wago.
+  \item \textbf{N8, délai des PCB fabriqués à l'étranger (12)} : il est sur le chemin
+        critique. Parade : mener les tests sur le câblage actuel si les cartes arrivent
+        tard.
+  \item \textbf{R1, fiches ICD des partenaires non renvoyées (12)} : rencontré. Parade :
+        le banc a été rendu indépendant du calendrier des partenaires.
+  \item \textbf{N6, court-circuit \SI{48}{V} / \SI{5}{V} avec un partenaire (10)} :
+        Ecomarathon et Formula Student travaillent en \SI{48}{V} ; un défaut de leur côté
+        pourrait atteindre notre bus \SI{5}{V}, d'où l'isolation galvanique prévue
+        (test T7).
+\end{itemize}
+Le risque R18 (composant clé introuvable) est désormais atténué : le CANable est remplacé
+par notre adaptateur, et nous achetons le CH340C nous-mêmes. Sont clos : la commande
+tardive (R6), le brochage (R8), la Blue Pill abandonnée (R9-R10) et le périmètre,
+tranché (R11).
+
+\paragraph{Opportunités.} Les pannes rencontrées ont produit une méthode de diagnostic
+par la mesure, réutilisable par les partenaires. Notre pilote ZLG et la simulation 3D
+sont des outils partageables avec les quatre projets.
+
+\section{Budget}
+
+Le tableau~\ref{tab:budget} détaille les commandes de l'école au \docdate{} et les pièces que
+nous achetons nous-mêmes. Les montants
+sont donnés hors taxes (HT) et toutes taxes comprises (TTC, TVA de \SI{20}{\percent}).
+\textbf{Les frais de livraison ne sont pas comptés} : l'école ne les prend pas en charge
+sur le budget du projet. Les PCB sont fabriqués par l'intermédiaire de l'école et les
+composants courants (résistances, condensateurs, LED, connecteurs) viennent du stock du
+FabLab : ni les uns ni les autres ne sont imputés au projet.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|L|c|r|r|}
+\hline
+\textbf{Article} & \textbf{Qté} & \textbf{HT} & \textbf{TTC} \\ \hline
+\multicolumn{4}{|l|}{\textbf{BC-2026-G69-001} (Farnell France, Gotronic), octobre : \emph{reçu}} \\ \hline
+Carte Nucleo-G431KB & 2 & \SI{33.16}{\text{€}} & \SI{39.79}{\text{€}} \\ \hline
+Transceiver CAN TJA1051T/3 & 6 & \SI{9.36}{\text{€}} & \SI{11.23}{\text{€}} \\ \hline
+Adaptateur SO8 vers DIP8 & 3 & \SI{1.50}{\text{€}} & \SI{1.80}{\text{€}} \\ \hline
+Hub USB 7 ports et son alimentation & 1 + 1 & \SI{36.54}{\text{€}} & \SI{43.85}{\text{€}} \\ \hline
+Écran OLED SSD1306 & 3 & \SI{18.75}{\text{€}} & \SI{22.50}{\text{€}} \\ \hline
+Centrale inertielle MPU-6050 & 1 & \SI{4.83}{\text{€}} & \SI{5.80}{\text{€}} \\ \hline
+Aimants néodyme (capteur à effet Hall) & 4 & \SI{1.68}{\text{€}} & \SI{2.02}{\text{€}} \\ \hline
+\textit{Sous-total BC-001} & & \textit{\SI{105.82}{\text{€}}} & \textit{\SI{126.98}{\text{€}}} \\ \hline
+\multicolumn{4}{|l|}{\textbf{BC-2026-G69-003} (Farnell France), décembre : \emph{commandé}} \\ \hline
+STM32G431KBT6 (adaptateur) & 1 & \SI{6.76}{\text{€}} & \SI{8.11}{\text{€}} \\ \hline
+Protection ESD USBLC6 et fusible réarmable (adaptateur) & 1 + 1 & \SI{1.44}{\text{€}} & \SI{1.72}{\text{€}} \\ \hline
+Barrettes femelles coudées 1 × 4 et 1 × 8 (écran, capteur) & 4 + 4 & \SI{12.00}{\text{€}} & \SI{14.40}{\text{€}} \\ \hline
+Cavaliers (terminaisons) & 7 & \SI{2.09}{\text{€}} & \SI{2.50}{\text{€}} \\ \hline
+Bornes Wago 221-415 (jonction du bus) & 4 & \SI{5.40}{\text{€}} & \SI{6.48}{\text{€}} \\ \hline
+\textit{Sous-total BC-003} & & \textit{\SI{27.68}{\text{€}}} & \textit{\SI{33.22}{\text{€}}} \\ \hline
+\textbf{Total engagé par l'école} & & \textbf{\SI{133.50}{\text{€}}} & \textbf{\SI{160.20}{\text{€}}} \\ \hline
+\multicolumn{4}{|l|}{\textbf{Achat par les étudiants}, décembre : \emph{à commander}} \\ \hline
+Pont USB-série CH340C (lot de 5) & 1 & \SI{9.90}{\text{€}} & \SI{11.88}{\text{€}} \\ \hline
+Fiche USB-A mâle coudée & 2 & \SI{1.50}{\text{€}} & \SI{1.80}{\text{€}} \\ \hline
+\textit{Sous-total étudiants} & & \textit{\SI{11.40}{\text{€}}} & \textit{\SI{13.68}{\text{€}}} \\ \hline
+\textbf{Coût total du matériel} & & \textbf{\SI{144.90}{\text{€}}} & \textbf{\SI{173.88}{\text{€}}} \\ \hline
+\end{tabularx}
+\caption{Coût du matériel au \docdate, hors frais de livraison.}
+\label{tab:budget}
+\end{table}
+
+\paragraph{Analyse.} L'enveloppe initiale d'environ \SI{160}{\text{€}} a été portée à
+environ \SI{200}{\text{€}} pour deux imprévus : l'adaptateur USB-CAN (CANable refusé) et
+les cartes porteuses (fils Dupont instables). L'école a engagé
+\SI{160.20}{\text{€}} TTC. Le CH340C et la fiche USB-A (\SI{13.68}{\text{€}} TTC) sont à
+notre charge, car il était trop tard pour une nouvelle commande de l'école. Le total de
+\SI{173.88}{\text{€}} TTC reste dans cette enveloppe. Le dépassement par rapport au budget initial est
+maîtrisé : les composants courants viennent du FabLab, et la commande Farnell a été
+réduite au strict besoin. Le CANable, d'abord inscrit au premier bon de commande
+(\SI{25.08}{\text{€}} HT), n'a pas été acheté.
+\textbf{Leçon} : prévoir une ligne « imprévus » dès le cadrage.
+
+\section{Décisions actées à mi-parcours}
+\label{sec:decisions}
+
+Lors de la soutenance du 8 décembre, deux décisions ont été soumises aux encadrants :
+\begin{enumerate}
+  \item \textbf{Périmètre.} Deux options étaient proposées : A, livrer le standard et le
+        banc et accompagner les partenaires à leur demande ; B, intégrer les quatre
+        projets d'ici avril. L'option A est retenue : le calendrier des partenaires ne
+        dépend pas de nous, et le banc doit pouvoir être validé sans eux.
+  \item \textbf{Budget.} L'enveloppe d'environ \SI{200}{\text{€}} couvre les deux
+        imprévus. Les dépenses doivent être présentées en HT et en TTC, sans les frais de
+        livraison, que l'école ne prend pas en charge : c'est la présentation du
+        tableau~\ref{tab:budget}.
+\end{enumerate}
+Une troisième décision, l'achat du pont CH340C hors de France, n'a plus lieu d'être : il
+est trop tard pour une commande de l'école, et nous l'achetons nous-mêmes.

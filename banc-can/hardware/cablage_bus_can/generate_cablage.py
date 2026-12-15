@@ -32,7 +32,7 @@ import kisym  # noqa: E402
 NAME = "cablage_bus_can"
 ROOT = "3b7d2c10-8e4f-4a55-9c21-6a0f5e7b9d42"
 CLI = r"C:\Program Files\KiCad\9.0\bin\kicad-cli.exe"
-FONT = "(effects (font (size 1.27 1.27)))"
+FONT = "(effects (font (size 1.524 1.524)))"  # lisible en pleine largeur A4
 HIDDEN = "(effects (font (size 1.27 1.27)) (hide yes))"
 
 _n = 0
@@ -127,8 +127,8 @@ PC_PINS = [("USB", str(i + 1), x - PC_X0, 12.7, 270)
            for i, x in enumerate([UX] + [tx + NUC_DX + 19.05 for tx in TRX_X])]
 
 LIB = [
-    module_symbol(NUC, ((-31.75, 12.7), (31.75, -12.7)), NUC_PINS, "N", (0, -3.81)),
-    module_symbol(TRX, ((-7.62, 15.24), (7.62, -15.24)), TRX_PINS, "U", (0, 19.05),
+    module_symbol(NUC, ((-31.75, 12.7), (31.75, -12.7)), NUC_PINS, "N", (0, -7.62)),
+    module_symbol(TRX, ((-7.62, 15.24), (7.62, -15.24)), TRX_PINS, "U", (0, 20.32),
                   extra=PIN1_DOT),
     module_symbol(ZLG, ((-22.86, 10.16), (12.7, -10.16)), ZLG_PINS, "J", (-5.08, 3.81),
                   show_numbers=False),
@@ -163,7 +163,7 @@ def place(lib, ref, x, y, pins, fields=(), ref_at=None, value=None):
              f"(property \"Datasheet\" \"\" (at {f(x)} {f(y)} 0) {HIDDEN}) ")
     for name, val, fx, fy, *centre in fields:
         just = "" if centre else " (justify left bottom)"
-        props += f"(property {q(name)} {q(val)} (at {f(fx)} {f(fy)} 0) (effects (font (size 1.27 1.27)){just})) "
+        props += f"(property {q(name)} {q(val)} (at {f(fx)} {f(fy)} 0) (effects (font (size 1.524 1.524)){just})) "
     instance("banc:" + lib, ref, x, y, [p[1] for p in pins], props, in_bom=False)
     return {p[1]: (round(x + p[2], 2), round(y - p[3], 2)) for p in pins}
 
@@ -172,7 +172,7 @@ def place_part(lib_id, ref, value, x, y, texts, fields=()):
     """Pose un condensateur ou une résistance verticale ; @p texts = positions (x, y)
     de la référence et de la valeur, justifiées à gauche."""
     (rx, ry), (vx, vy) = texts
-    left = "(effects (font (size 1.27 1.27)) (justify left))"
+    left = "(effects (font (size 1.524 1.524)) (justify left))"
     props = (f"(property \"Reference\" {q(ref)} (at {f(rx)} {f(ry)} 0) {left}) "
              f"(property \"Value\" {q(value)} (at {f(vx)} {f(vy)} 0) {left}) "
              f"(property \"Footprint\" \"\" (at {f(x)} {f(y)} 0) {HIDDEN}) "
@@ -238,12 +238,8 @@ for i, tx in enumerate(TRX_X):
 
     trx = place(TRX, f"U{n}", tx, ty, TRX_PINS, value="TJA1051T/3",
                 fields=[("Montage", "SOP8-DIP8, vue de dessus", tx - 7.62, ty - 16.51)],
-                ref_at=(tx - 7.62, ty - 21.59))
-    nuc = place(NUC, f"N{n}", nx, Y_NUC, NUC_PINS,
-                fields=[("Firmware", f"firmware : preset n{n}" if n < 4 else
-                         "firmware : preset n4 à créer", nx, Y_NUC + 7.62, "centre"),
-                        ("HW1", "HW1 retiré", nx, Y_NUC + 10.16, "centre")],
-                ref_at=(nx - 37.47, Y_NUC - 13.97))
+                ref_at=(tx - 7.62, ty - 22.86))
+    nuc = place(NUC, f"N{n}", nx, Y_NUC, NUC_PINS, ref_at=(nx - 37.47, Y_NUC - 13.97))
     xl_pin, r1 = trx["1"]
     r2, r3, r4 = trx["2"][1], trx["3"][1], trx["4"][1]
     xr_pin = trx["8"][0]
@@ -259,7 +255,7 @@ for i, tx in enumerate(TRX_X):
     wire((a3, r3), (a3, y_top))
     wire((xl_pin, r4), (a4, r4), (a4, y_top))           # 4 RXD -> PA11
     place_part("Device:C", f"C{2 * n - 1}", "100nF", c23, ty,
-               texts=((c23 + 2.54, ty - 1.27), (c23 + 2.54, ty + 1.27)))
+               texts=((c23 - 10.16, ty - 1.27), (c23 - 10.16, ty + 1.27)))  # à gauche : dégage la broche 3
     taps["G"].append(a2)
 
     # --- côté 5-8 : bus, VIO et condensateur 5-8 -------------------------------------
@@ -281,9 +277,9 @@ for i, tx in enumerate(TRX_X):
         line(r2, [xr_pin, xr, xh])                      # 7 CANH
         line(r3, [xr_pin, xr, xlo])                     # 6 CANL
         place_part("Device:R", "R1", "120R", xr, ty,
-                   texts=((a5 + 3.81, r4 + 3.81), (a5 + 3.81, r4 + 6.35)),
-                   fields=[("Montage", "soudée sur l'adaptateur U4", a5 + 3.81, r4 + 8.89),
-                           ("Rôle", "terminaison fin de ligne", a5 + 3.81, r4 + 11.43)])
+                   texts=((a5 + 1.27, r4 + 3.81), (a5 + 1.27, r4 + 6.35)),
+                   fields=[("Montage", "soudée sur l'adaptateur U4", a5 + 1.27, r4 + 8.89),
+                           ("Rôle", "terminaison fin de ligne", a5 + 1.27, r4 + 11.43)])
     else:
         wire((xr_pin, r2), (xh, r2))                    # 7 CANH
         wire((xr_pin, r3), (xlo, r3))                   # 6 CANL
@@ -300,7 +296,7 @@ for pin, y in (("H", Y_H), ("L", Y_L), ("G", Y_G)):
     line(y, taps[pin], width=0.4)
 label("CAN_H", zlg["H"][0] + 2.54, Y_H)
 label("CAN_L", zlg["L"][0] + 2.54, Y_L)
-text("GND (masse commune du bus)", zlg["G"][0] + 12.7, Y_G - 0.8, 1.27, True)
+text("GND (masse commune du bus)", zlg["G"][0] + 12.7, Y_G - 0.8, 1.524, True)
 
 # ZLG vers le PC
 wire(zlg["USB"], pc["1"])

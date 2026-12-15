@@ -1,0 +1,214 @@
+% =====================================================================
+\chapter{Architecture du banc}
+\label{chap:archi}
+% =====================================================================
+
+\section{Vue d'ensemble}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\linewidth]{banc_3d.png}
+  \caption{Le banc de test visé (vue 3D, le banc n'est pas encore assemblé sous cette
+  forme). De gauche à droite : adaptateur USB-CAN, quatre nœuds sur carte porteuse,
+  jonction du bus et boîtier de fautes.}
+  \label{fig:banc}
+\end{figure}
+
+Le banc (figure~\ref{fig:banc}) se compose de :
+\begin{itemize}
+  \item \textbf{quatre nœuds} N1 à N4 : une carte Nucleo-G431KB enfichée sur une carte
+        porteuse qui porte le transceiver CAN, un écran OLED et deux voyants ;
+  \item \textbf{la jonction du bus} : des bornes Wago pour \texttt{CAN\_H},
+        \texttt{CAN\_L} et la masse. Elles se serrent sans outil et tiennent mieux que
+        des fils Dupont. Chaque nœud s'y raccorde par une dérivation courte, car une
+        dérivation longue crée des échos ;
+  \item \textbf{l'interface PC} : un adaptateur ZLG du commerce et l'adaptateur USB-CAN
+        conçu par le groupe ;
+  \item \textbf{un hub USB} : un seul câble alimente et programme les quatre Nucleo ;
+  \item \textbf{le boîtier de fautes}, qui provoque des pannes répétables sans avoir à
+        débrancher des fils à la main (tableau~\ref{tab:fautes}).
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{1.1cm}|P{4.4cm}|L|}
+\hline
+\textbf{Inter.} & \textbf{Panne provoquée} & \textbf{Comportement attendu} \\ \hline
+SW1 & coupe une terminaison \SI{120}{\ohm} &
+  des échos apparaissent et causent des erreurs ; les compteurs doivent revenir à 0
+  quand on rétablit la terminaison. \\ \hline
+SW2 & court-circuit entre \texttt{CAN\_H} et \texttt{CAN\_L} &
+  plus aucun bit n'est lisible : les nœuds passent en \emph{bus-off} puis reprennent.
+  Sans danger : le transceiver limite le courant, et la panne est brève. \\ \hline
+SW3 & débranche N4 en marche &
+  une carte en moins ne doit pas faire tomber le bus. \\ \hline
+\end{tabularx}
+\caption{Pannes physiques produites par le boîtier de fautes (test T5).}
+\label{tab:fautes}
+\end{table}
+
+N4 est aussi le nœud « fautif » du banc : sur ordre du PC, il peut inonder le bus,
+émettre au mauvais débit, envoyer une longueur de trame incohérente, se taire ou se
+maintenir en \emph{bus-off} (test T6, section~\ref{sec:messages}).
+
+\section{Câblage du bus}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\linewidth]{cablage_bus.png}
+  \caption{Schéma de câblage du bus : adaptateur ZLG, quatre transceivers, quatre Nucleo
+  et hub USB du PC.}
+  \label{fig:cablage}
+\end{figure}
+
+Les quatre nœuds sont branchés en dérivation sur le bus, et chacun a son propre
+transceiver (figure~\ref{fig:cablage}). Chaque transceiver est alimenté par sa Nucleo :
+\SI{5}{V} pour la ligne CAN et \SI{3.3}{V} pour sa partie logique (broche VIO). Une
+\textbf{masse commune} entre tous les nœuds est indispensable : sans elle, la tension du
+bus vue par un transceiver sort de sa plage de fonctionnement. C'est précisément ce qui
+manquait lors de la panne décrite en section~\ref{sec:panne}.
+
+Avec les deux terminaisons de \SI{120}{\ohm} (section~\ref{sec:can}), on doit mesurer
+hors tension entre \texttt{CAN\_H} et \texttt{CAN\_L} :
+\[
+  R = \frac{120 \times 120}{120 + 120} = \SI{60}{\ohm}
+\]
+Une mesure de \SI{120}{\ohm} signale une terminaison manquante, et \SI{40}{\ohm} une
+terminaison de trop. C'est le premier test du protocole (T1).
+
+\section{Choix techniques structurants}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{3.4cm}|L|}
+\hline
+\textbf{Choix} & \textbf{Justification} \\ \hline
+4 Nucleo-G431KB identiques &
+  contrôleur CAN intégré (FDCAN), petite, peu coûteuse, programmateur ST-Link inclus ;
+  une seule carte et un seul firmware pour les quatre nœuds. \\ \hline
+Transceiver TJA1051T/3 &
+  le STM32 ne sait pas produire les niveaux \texttt{CAN\_H} / \texttt{CAN\_L}. Le
+  suffixe /3 ajoute la broche VIO : côté bus en \SI{5}{V} comme l'exige la norme, côté
+  logique en \SI{3.3}{V} comme le STM32, sans adaptateur de niveau. Boîtier SO8,
+  soudable à la main. \\ \hline
+Quartz sur chaque carte &
+  l'oscillateur interne ($\pm$\SI{1}{\percent}) dépasse la tolérance de
+  \SI{0.485}{\percent} (section~\ref{sec:tolerance}). \\ \hline
+Une seule ICD &
+  le code est généré à partir d'une description unique : aucune erreur de recopie
+  (chapitre~\ref{chap:logiciel}). \\ \hline
+Tests automatiques et simulation &
+  le logiciel avance et se vérifie sans attendre le matériel. \\ \hline
+Pilote ZLG maison &
+  le pilote du fabricant plantait (risque N4) ; nous l'avons remplacé par notre propre
+  pilote WinUSB. \\ \hline
+Adaptateur USB-CAN maison &
+  l'adaptateur ZLG est unique et cher ; le nôtre est reproductible par les partenaires
+  (section~\ref{sec:canable}). \\ \hline
+\end{tabularx}
+\caption{Principaux choix techniques.}
+\end{table}
+
+\section{Horloge des nœuds et charge du bus}
+\label{sec:horloge}
+
+\subsection{Relier le quartz de la Nucleo : SB9 et SB10}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.62\linewidth]{nucleo_sb9_sb10.png}
+  \caption{Emplacement des ponts SB9 et SB10 sur la Nucleo-G431KB (vue du dessus,
+  d'après le manuel UM2397), près du quartz \SI{24}{MHz}.}
+  \label{fig:sb9}
+\end{figure}
+
+La Nucleo-G431KB porte un quartz \SI{24}{MHz}, mais \textbf{il n'est pas relié au STM32
+en sortie d'usine} : les ponts de soudure SB9 et SB10 sont ouverts, et la carte démarre sur
+son oscillateur interne, trop imprécis pour le CAN (section~\ref{sec:quartz}). Nous avons
+donc ponté SB9 et SB10 à l'étain sur chaque Nucleo (figure~\ref{fig:sb9}). Une boucle à
+verrouillage de phase (PLL) tire ensuite du quartz l'horloge de \SI{80}{MHz} du
+contrôleur CAN, divisée par 10 : un quantum dure \SI{125}{ns}, et un bit de 16 quanta
+dure \SI{2}{\micro s}. Le détail du réglage est en annexe~\ref{ann:bit}.
+
+Le firmware vérifie lui-même sa source d'horloge au démarrage :
+\begin{itemize}
+  \item quartz présent : l'écran affiche « HSE 24MHz » ;
+  \item firmware compilé pour l'oscillateur interne, pour travailler avant la soudure :
+        l'écran affiche « HSI -- NON VALIDE », et le message de vie du nœud le signale.
+        Le logiciel PC refuse alors de déclarer un test réussi ;
+  \item firmware compilé pour le quartz sur une carte non soudée : le quartz ne démarre
+        pas, le firmware s'arrête et le signale par un clignotement rapide.
+\end{itemize}
+
+\paragraph{Vérifier le débit.} Les quatre Nucleo ont la même configuration d'horloge : si
+elle était fausse, elles se tromperaient toutes de la même façon et se comprendraient
+parfaitement entre elles. Pour détecter une telle erreur, il faut une référence dont
+l'horloge n'a rien à voir avec la nôtre : l'adaptateur ZLG, puis notre adaptateur, qui
+ont chacun leur propre quartz. S'ils échangent des trames sans erreur avec le banc, les
+débits coïncident réellement. La mesure du temps de bit à l'oscilloscope
+(\SI{2.000}{\micro s} attendus, test T2) complète cette vérification.
+
+\subsection{Charge du bus}
+
+Le trafic nominal du banc est de 166 trames par seconde :
+\begin{itemize}
+  \item 3 messages applicatifs (N1, N2, N3) toutes les \SI{20}{ms}, soit 150 trames/s ;
+  \item 4 heartbeats et 4 rapports de qualité toutes les \SI{500}{ms}, soit 16 trames/s.
+\end{itemize}
+Une trame de 8 octets compte 111 bits avant bourrage, environ 125 avec. La charge du bus
+est donc d'environ $166 \times 125 \approx \SI{21}{kbit/s}$, soit \SI{4}{\percent} de
+sa capacité. Le banc garde ainsi une large marge pour les tests de saturation.
+
+\section{L'interface PC : du CANable à notre adaptateur}
+\label{sec:canable}
+
+\subsection{Le CANable, prévu puis abandonné}
+
+L'architecture initiale prévoyait un CANable 2.0, un adaptateur USB-CAN libre
+d'environ \SI{25}{\text{€}}, reconnu par la plupart des logiciels CAN. Deux obstacles
+l'ont écarté :
+\begin{itemize}
+  \item \textbf{l'achat a été refusé par l'école} : il n'est vendu que sur Amazon, qui
+        n'est pas un fournisseur référencé ;
+  \item \textbf{le recopier était impossible} : son STM32G431 en boîtier LQFP48 a des
+        pattes au pas de \SI{0.5}{mm}, soit environ \SI{0.2}{mm} entre deux pattes,
+        moins que les \SI{0.3}{mm} d'isolation imposés par le fabricant de l'école.
+\end{itemize}
+
+\subsection{Notre adaptateur et le pont CH340C}
+
+Nous avons donc conçu notre propre adaptateur autour du même STM32G431, mais en boîtier
+LQFP32 (pas de \SI{0.8}{mm}). Sur ce boîtier, la seule sortie CAN disponible,
+\texttt{FDCAN1\_TX}, est la broche PA12, qui est aussi la broche USB \texttt{USB\_DP}.
+L'USB intégré et le CAN ne peuvent donc pas fonctionner en même temps. L'USB passe alors
+par un \textbf{pont USB-série CH340C} : le PC voit un port COM, et le STM32 reçoit les
+données sur son port série et se consacre au CAN (figure~\ref{fig:chaine-adapt}).
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[node distance=1.05cm, box/.style={draw,rounded corners=2pt,
+  fill=fondgris,minimum height=0.9cm,align=center,font=\small}, >=Stealth]
+  \node[box] (pc) {PC};
+  \node[box, right=of pc] (ch) {CH340C\\USB $\to$ série};
+  \node[box, right=of ch] (st) {STM32G431\\LQFP32};
+  \node[box, right=of st] (tj) {TJA1051T/3};
+  \node[box, right=of tj] (bus) {Bus CAN};
+  \draw[->] (pc) -- node[above,font=\scriptsize]{USB} (ch);
+  \draw[->] (ch) -- node[above,font=\scriptsize]{UART} (st);
+  \draw[->] (st) -- node[above,font=\scriptsize]{TX/RX} (tj);
+  \draw[->] (tj) -- node[above,font=\scriptsize]{H/L} (bus);
+\end{tikzpicture}
+\caption{Chaîne de l'adaptateur USB-CAN : le CH340C convertit l'USB en liaison série, le
+STM32 traduit les commandes en trames CAN, et le transceiver produit les niveaux du bus.}
+\label{fig:chaine-adapt}
+\end{figure}
+
+\paragraph{Le lien série suffit-il ?} L'adaptateur parle le protocole \emph{slcan} du
+CANable : chaque trame devient une ligne de texte d'environ 22 caractères, soit
+$22 \times 10 = 220$ bits sur la liaison série. Le trafic du banc
+(166 trames/s) demande donc environ \SI{37}{kbit/s}. Même un bus saturé
+($\SI{500}{kbit/s} / 111 \approx 4\,500$ trames/s) ne demanderait qu'environ
+\SI{1}{Mbit/s}, alors que le CH340C monte jusqu'à \SI{2}{Mbit/s}.
+
+\paragraph{Côté logiciel,} notre logiciel PC parle déjà slcan : l'adaptateur s'y branche
+sans aucune modification.

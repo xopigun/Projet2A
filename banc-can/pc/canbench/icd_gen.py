@@ -634,7 +634,7 @@ class Quality:
 
 @dataclass
 class EnergyCommand:
-    """Commande énergie émise périodiquement par N1 ; contendant de rang 1 attendu."""
+    """Commande énergie émise périodiquement par N1 ; concurrent de rang 1 attendu."""
 
     DLC = 8
 
@@ -682,7 +682,7 @@ class EnergyCommand:
 
 @dataclass
 class ImuSpeed:
-    """IMU et vitesse roue émises par N2 ; contendant de rang 2 attendu. Le capteur MPU-6050 (0x68) est utilisé s'il est détecté, sinon la séquence déterministe déclarée en bas de ce fichier prend le relais."""
+    """IMU et vitesse roue émises par N2 ; concurrent de rang 2 attendu. Le capteur MPU-6050 (0x68) est utilisé s'il est détecté, sinon la séquence déterministe déclarée en bas de ce fichier prend le relais."""
 
     DLC = 8
 
@@ -726,7 +726,7 @@ class ImuSpeed:
 
 @dataclass
 class TempBattery:
-    """Température et état batterie émis par N3 ; contendant de rang 3 attendu. Le DS18B20 est utilisé s'il est détecté, sinon la séquence déterministe."""
+    """Température et état batterie émis par N3 ; concurrent de rang 3 attendu. Le DS18B20 est utilisé s'il est détecté, sinon la séquence déterministe."""
 
     DLC = 8
 

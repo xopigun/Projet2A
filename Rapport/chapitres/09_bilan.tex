@@ -1,0 +1,71 @@
+% =====================================================================
+\chapter{Bilan et perspectives}
+\label{chap:bilan}
+% =====================================================================
+
+\section{Synthèse}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{2.6cm}|c|L|}
+\hline
+\textbf{Indicateur} & \textbf{Statut} & \textbf{Commentaire} \\ \hline
+Périmètre & \cellcolor{vert!25}OK & recentré sur le standard et le banc (option A, actée à
+  mi-parcours) \\ \hline
+Planning & \cellcolor{orange!30}Attention & achats et jalon « 4 cartes » en retard,
+  rattrapables \\ \hline
+Budget & \cellcolor{vert!25}OK & \SI{173.88}{\text{€}} TTC sur environ \SI{200}{\text{€}}, dont
+  \SI{160.20}{\text{€}} engagés par l'école et \SI{13.68}{\text{€}} à notre charge \\ \hline
+Ressources & \cellcolor{vert!25}OK & équipe au complet, FabLab \\ \hline
+Qualité & \cellcolor{vert!25}OK & 0 perte sur 3 nœuds, 0 bug critique ouvert \\ \hline
+Risques & \cellcolor{orange!30}Attention & câblage et délais des PCB ; parades en place \\ \hline
+\end{tabularx}
+\caption{Tableau de bord au \docdate.}
+\end{table}
+
+Aucun indicateur n'est au rouge : chaque écart a une cause identifiée et une parade.
+Le standard et le logiciel sont faits et testés ; le banc fonctionne sans erreur sur
+trois nœuds et une mesure de référence a été prise ; les deux cartes sont conçues,
+relues et commandées.
+
+\section{Enseignements}
+
+Depuis septembre, l'équipe a appris le fonctionnement du bus CAN, la conception de cartes
+sous KiCad, le travail à trois sur un même dépôt et la gestion de projet (planning,
+risques, budget).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}P{2.2cm}|L|L|}
+\hline
+& \textbf{Quoi} & \textbf{Pourquoi} \\ \hline
+Keep (garder) & une seule ICD qui génère tout le code ; tests automatiques et
+  simulation ; relecture externe avant fabrication &
+  l'ICD et les tests ont évité des bugs ; la relecture a corrigé les cartes avant la
+  commande. \\ \hline
+Improve (améliorer) & mise à jour continue du planning ; suivi des partenaires ;
+  anticipation des achats & les informations d'achat sont arrivées trop tard. \\ \hline
+Stop (arrêter) & le câblage provisoire en fils volants ; l'élargissement du périmètre
+  aux autres projets & les fils volants ont causé la panne ; un périmètre large crée
+  une dépendance. \\ \hline
+Start (commencer) & des critères de qualité chiffrés dès le départ ; vérifier la
+  disponibilité des composants avant de concevoir ; une ligne « imprévus » au budget ;
+  vérifier la liste des couches attendues avant d'envoyer des fichiers de fabrication &
+  la référence qualité n'a été prise qu'en novembre ; le CANable et le CH340C ont posé
+  problème ; deux imprévus ont pesé sur le budget ; un oubli des couches de vernis a
+  bloqué la fabrication. \\ \hline
+\end{tabularx}
+\caption{Retour d'expérience (matrice KISS).}
+\end{table}
+
+\section{Suite du projet}
+
+\begin{enumerate}
+  \item \textbf{Décembre -- janvier} : réception des PCB et des derniers composants.
+  \item \textbf{Janvier} : soudure et test des cartes ; passage des quatre nœuds sur
+        cartes porteuses ; mise en route de l'adaptateur USB-CAN (firmware slcan).
+  \item \textbf{Janvier -- mars} : tests T1 à T7 ; nouvelle mesure de qualité, comparée à
+        l'état de référence.
+  \item \textbf{30 mars 2027} : dossier final.
+  \item \textbf{6 avril 2027} : soutenance finale et démonstration du banc.
+\end{enumerate}

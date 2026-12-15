@@ -87,7 +87,7 @@ messages:
     receivers: [N1, N2, N3, N4]
     kind: service
     comment: >-
-      Ordre d'armement. À sa réception, chaque contendant place sa trame de test dans
+      Ordre d'armement. À sa réception, chaque concurrent place sa trame de test dans
       sa boîte d'émission et incrémente son compteur « ARM reçus ». Contenu nul.
     signals: []
 
@@ -99,7 +99,7 @@ messages:
     kind: service
     comment: >-
       Trame de 8 octets sans contenu utile : elle occupe le bus (environ 250 µs) le
-      temps que tous les contendants aient armé. Contenu nul.
+      temps que tous les nœuds concurrents aient armé. Contenu nul.
     signals: []
 
   - name: BENCH_CFG
@@ -294,7 +294,7 @@ messages:
   # ----------------------------------------------- trames applicatives d'exemple
   #
   #  ATTENTION : ces trois trames ne sont PAS une spécification partenaire. Ce sont
-  #  les vecteurs de test d'encodage du banc et les contendants du test d'arbitrage.
+  #  les vecteurs de test d'encodage du banc et les nœuds concurrents du test d'arbitrage.
   #  Leurs identifiants 0x100, 0x200 et 0x300 correspondent en CANopen à TIME,
   #  PDO1-rx et PDO2-rx : ne pas les reprendre tels quels dans un ICD partenaire
   #  qui utiliserait CANopen.
@@ -307,7 +307,7 @@ messages:
     period_ms: 20
     kind: application
     contender: true
-    comment: Commande énergie émise périodiquement par N1 ; contendant de rang 1 attendu.
+    comment: Commande énergie émise périodiquement par N1 ; concurrent de rang 1 attendu.
     signals:
       - name: torque_setpoint
         start_byte: 0
@@ -397,7 +397,7 @@ messages:
     kind: application
     contender: true
     comment: >-
-      IMU et vitesse roue émises par N2 ; contendant de rang 2 attendu. Le capteur
+      IMU et vitesse roue émises par N2 ; concurrent de rang 2 attendu. Le capteur
       MPU-6050 (0x68) est utilisé s'il est détecté, sinon la séquence déterministe
       déclarée en bas de ce fichier prend le relais.
     signals:
@@ -481,7 +481,7 @@ messages:
     kind: application
     contender: true
     comment: >-
-      Température et état batterie émis par N3 ; contendant de rang 3 attendu. Le
+      Température et état batterie émis par N3 ; concurrent de rang 3 attendu. Le
       DS18B20 est utilisé s'il est détecté, sinon la séquence déterministe.
     signals:
       - name: temperature

@@ -1,0 +1,186 @@
+% =====================================================================
+\chapter{Contraintes et cahier des charges}
+\label{chap:cdc}
+% =====================================================================
+
+\section{Contraintes du projet}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}P{3.2cm}|L|}
+\hline
+Domaine & Contrainte \\ \hline
+Temps & Du 1\textsuperscript{er} septembre 2026 au 6 avril 2027 ; séances le mardi. \\ \hline
+Périmètre & Le standard et le banc, pas les cartes des autres projets. \\ \hline
+Achats & Pour les commandes de l'école, fournisseurs acceptés uniquement (sites français, facturation
+           avec TVA française). \\ \hline
+Fabrication & PCB fabriqués en Chine via l'école. \\ \hline
+Ressources & 3 personnes ; FabLab de l'école ; fabricant de PCB externe. \\ \hline
+Dépendances & Délais des fournisseurs et des PCB (fabrication, transport, douane). \\ \hline
+Gestion & Planning, RACI, registre des risques et évaluation RSE demandés. \\ \hline
+\end{tabularx}
+\caption{Contraintes du projet. Les exigences chiffrées (coût, règles de fabrication,
+précision d'horloge) sont dans le cahier des charges.}
+\end{table}
+
+\section{Cahier des charges}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{2.4cm}|P{3.1cm}|L|L|}
+\hline
+\textbf{Exigence} & \textbf{Valeur retenue} & \textbf{Pourquoi} & \textbf{Vérifiée par} \\ \hline
+Norme et débit & CAN 2.0A, \SI{500}{kbit/s} &
+  le plus courant chez les partenaires ; identifiants sur 11 bits, supportés partout ;
+  environ \SI{100}{m} de câble possibles (\SI{40}{m} à \SI{1}{Mbit/s}) &
+  test T2, oscilloscope \\ \hline
+Précision d'horloge & $\pm$\SI{0.485}{\percent} &
+  pas de fil d'horloge : chaque carte compte le temps seule (section~\ref{sec:quartz}) &
+  quartz sur chaque carte, test T2 \\ \hline
+Câblage & paire torsadée, $2 \times \SI{120}{\ohm}$ (\SI{60}{\ohm} vus) &
+  même parasite sur les deux fils ; \SI{120}{\ohm} = impédance du câble, donc pas
+  d'écho en bout de ligne &
+  test T1, mesure hors tension \\ \hline
+Nœuds & 4 cartes Nucleo-G431KB identiques &
+  un seul firmware ; trois émetteurs réalistes et un nœud « en panne » ; rechanges &
+  mise en route \\ \hline
+Messages & décrits une seule fois dans l'ICD &
+  code généré : aucune recopie à la main entre carte, PC et rapport &
+  test T4, 292 cas de référence \\ \hline
+Robustesse & pannes physiques et logicielles provoquées &
+  prouver que le bus survit à une panne &
+  tests T5 et T6 \\ \hline
+Fabrication & 2 couches, isolation $\geq$ \SI{0.3}{mm} &
+  règles de conception du fabricant de l'école &
+  contrôle DRC, 0 erreur \\ \hline
+Coût & environ \SI{200}{\text{€}} de matériel &
+  enveloppe d'un projet étudiant, imprévus compris &
+  suivi des commandes \\ \hline
+\end{tabularx}
+\caption{Cahier des charges du banc.}
+\label{tab:cdc}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Le besoin de quartz}
+\label{sec:quartz}
+\label{sec:tolerance}
+% ---------------------------------------------------------------------
+
+\subsection{Le problème : pas de fil d'horloge}
+
+Le bus CAN n'a que deux fils de données : aucun fil ne transporte l'horloge de
+l'émetteur. Chaque récepteur découpe donc le signal en bits avec \emph{sa propre} horloge.
+À \SI{500}{kbit/s}, un bit dure \SI{2}{\micro s}, découpé en 16 « quanta » de
+\SI{125}{ns}, et le récepteur lit la valeur du bit à \SI{87.5}{\percent} de sa durée.
+
+Si l'horloge du récepteur ne va pas exactement à la même vitesse que celle de l'émetteur,
+le point de lecture glisse un peu à chaque bit. Le récepteur ne se recale que sur les
+fronts récessif $\rightarrow$ dominant ; grâce au bourrage, il y en a au moins un tous les
+10 bits (figure~\ref{fig:derive}). Entre deux recalages, le point de lecture peut
+sortir du bit et lire le bit voisin : le récepteur voit alors une erreur de bourrage ou de
+CRC, signale une erreur, et la trame est détruite.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=0.5cm,y=0.5cm,>=Stealth]
+  % séquence : 5 dominants, bourrage récessif, 4 récessifs, bourrage dominant
+  \node[left,font=\scriptsize] at (-0.3,4.5) {émis};
+  \draw[thick] (-0.6,5) -- (0,5) -- (0,4) -- (10,4) -- (10,5) -- (20,5) -- (20,4) -- (22,4);
+  \foreach \x/\b in {1/0,3/0,5/0,7/0,9/0,13/1,15/1,17/1,19/1}
+    \node[font=\tiny] at (\x,5.45) {\b};
+  \node[font=\tiny,orange!80!black] at (11,5.45) {1*};
+  \node[font=\tiny,orange!80!black] at (21,5.45) {0*};
+  \foreach \x in {0,2,...,22} \draw[gris,densely dotted] (\x,-0.6) -- (\x,5.2);
+  \draw[vert!60!black,very thick] (0,3.6) -- (0,5.8) node[above,font=\tiny,align=center]{recalage};
+  \draw[vert!60!black,very thick] (20,3.6) -- (20,5.8) node[above,font=\tiny,align=center]{recalage};
+  \draw[<->,font=\tiny] (0,6.9) -- node[above]{10 bits au plus sans recalage} (20,6.9);
+  % lecture avec quartz
+  \node[left,font=\scriptsize,align=right] at (-0.3,2.5) {lecture\\avec quartz};
+  \foreach \i in {0,...,9} \draw[vert!70!black,thick,->] (2*\i+1.75,3.4) -- (2*\i+1.75,2.6);
+  % lecture horloge interne (écart exagéré)
+  \node[left,font=\scriptsize,align=right] at (-0.3,0.5) {lecture\\horloge interne};
+  \foreach \i in {0,...,9} {
+    \pgfmathsetmacro{\xx}{(2*\i+1.75)*1.025}
+    \pgfmathsetmacro{\c}{\xx > 2*\i+2 ? 1 : 0}
+    \ifdim\c pt>0.5pt
+      \draw[rouge,thick,->] (\xx,1.4) -- (\xx,0.6);
+    \else
+      \draw[orange,thick,->] (\xx,1.4) -- (\xx,0.6);
+    \fi}
+  \node[right,font=\scriptsize,vert!70!black] at (22.2,3) {toujours dans le bon bit};
+  \node[right,font=\scriptsize,rouge,align=left] at (22.2,1) {décalé d'un bit\\$\Rightarrow$ erreur};
+  \draw[<->] (0,-0.8) -- (2,-0.8) node[midway,below,font=\tiny]{\SI{2}{\micro s}};
+\end{tikzpicture}
+\caption{Pire cas de dérive. Le récepteur ne se recale que sur les fronts
+récessif $\rightarrow$ dominant ; avec le bourrage (bits marqués *), il y en a au plus un
+tous les 10 bits : cinq bits dominants, un bit de bourrage récessif, quatre récessifs,
+puis un bourrage dominant. Entre deux recalages, le récepteur compte seul : avec un quartz,
+ses points de lecture restent dans le bon bit ; avec une horloge trop imprécise (écart
+exagéré ici), ils glissent jusqu'au bit voisin.}
+\label{fig:derive}
+\end{figure}
+
+\subsection{La tolérance admissible : 0,485 \%}
+
+La dérive admissible dépend du réglage du bit, et en particulier de la marge laissée
+après le point de lecture (2 quanta, soit \SI{250}{ns}). La norme ISO~11898-1 impose deux
+conditions, où $N_{\mathrm{bit}}$ est le nombre de quanta d'un bit, $\mathrm{SJW}$ le saut
+de resynchronisation et $\mathrm{PS2}$ la durée après le point de lecture :
+\[
+  \Delta f \leq \frac{\mathrm{SJW}}{20\,N_{\mathrm{bit}}}
+  \qquad\text{et}\qquad
+  \Delta f \leq \frac{\min(\mathrm{PS1},\mathrm{PS2})}{2\,(13\,N_{\mathrm{bit}} - \mathrm{PS2})}
+\]
+Avec notre réglage ($N_{\mathrm{bit}} = 16$, $\mathrm{SJW} = \mathrm{PS2} = 2$) :
+\[
+  \Delta f \leq \min\left(\frac{2}{320}\;;\;\frac{2}{2\,(208-2)}\right)
+  = \min(\SI{0.625}{\percent}\;;\;\SI{0.485}{\percent}) = \SI{0.485}{\percent}
+\]
+Chaque nœud doit donc avoir une horloge juste à \SI{0.485}{\percent} près. Cette valeur
+découle de \emph{notre} choix de réglage du bit, détaillé en annexe~\ref{ann:bit}.
+
+\subsection{Sans quartz et avec quartz : la comparaison}
+
+Le STM32G431 dispose de deux sources d'horloge possibles :
+\begin{itemize}
+  \item son \textbf{oscillateur interne} (HSI, \SI{16}{MHz}), un circuit RC intégré à la
+        puce : gratuit, mais garanti seulement à \SI{\pm 1}{\percent}, car sa fréquence
+        varie avec la température et d'une puce à l'autre ;
+  \item un \textbf{quartz} externe (HSE), un cristal qui vibre à une fréquence fixée par
+        sa taille : précis à \SI{20}{ppm}, soit \SI{0.002}{\percent}.
+\end{itemize}
+
+Le tableau~\ref{tab:quartz} chiffre la différence sur le pire cas : deux nœuds dont les
+horloges dérivent en sens opposés, et dix bits consécutifs (\SI{20}{\micro s}) sans
+recalage.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|L|c|c|}
+\hline
+ & \textbf{Oscillateur interne} & \textbf{Quartz} \\ \hline
+Précision d'un nœud & $\pm$\SI{1}{\percent} & $\pm$\SI{0.002}{\percent} \\ \hline
+Écart maximal entre deux nœuds & \SI{2}{\percent} & \SI{0.004}{\percent} \\ \hline
+Glissement du point de lecture après 10 bits (\SI{20}{\micro s}) & \SI{400}{ns} &
+  \SI{0.8}{ns} \\ \hline
+Marge disponible après le point de lecture & \multicolumn{2}{c|}{\SI{250}{ns} (2 quanta)} \\ \hline
+Comparaison à la tolérance de \SI{0.485}{\percent} & \textcolor{rouge}{2 fois trop} &
+  \textcolor{vert}{marge $\times$ 240} \\ \hline
+\textbf{Conséquence} & \textcolor{rouge}{erreurs aléatoires} &
+  \textcolor{vert}{aucune erreur d'horloge} \\ \hline
+\end{tabularx}
+\caption{Oscillateur interne ou quartz : effet sur la lecture des bits.}
+\label{tab:quartz}
+\end{table}
+
+Avec l'oscillateur interne, le point de lecture peut glisser de \SI{400}{ns}, plus que les
+\SI{250}{ns} de marge : le nœud lit le mauvais bit. Pire, deux nœuds sur oscillateur
+interne \emph{peuvent} très bien communiquer par chance si leurs horloges sont proches ce
+jour-là, puis échouer quand la température change. Les erreurs deviennent alors
+aléatoires et impossibles à distinguer d'un vrai défaut du bus : le banc perdrait toute
+valeur de preuve. Avec un quartz, le glissement est inférieur à \SI{1}{ns}, et la marge est
+de 240 fois.
+
+Chaque carte du banc a donc un quartz : celui de la Nucleo, qu'il faut relier au STM32
+(section~\ref{sec:horloge}), et celui de l'adaptateur USB-CAN (section~\ref{sec:quartz-adapt}).

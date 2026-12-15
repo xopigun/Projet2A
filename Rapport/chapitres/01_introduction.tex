@@ -1,0 +1,388 @@
+% =====================================================================
+\chapter{Introduction}
+% =====================================================================
+
+% ---------------------------------------------------------------------
+\section{Contexte : des cartes qui doivent se parler}
+% ---------------------------------------------------------------------
+
+Un véhicule ou un robot moderne n'est pas piloté par une seule carte électronique, mais par
+plusieurs : commande des moteurs, gestion de la batterie, capteurs de vitesse, tableau de
+bord\ldots{} Ces cartes doivent échanger des informations en permanence : le tableau de
+bord affiche la vitesse mesurée par un capteur, la commande moteur limite le courant quand
+la batterie chauffe, etc.
+
+La solution la plus simple serait de relier chaque carte à chacune des autres
+(figure~\ref{fig:p2p-bus}, à gauche). Mais le nombre de liaisons explose : il en faut
+$n(n-1)/2$ pour $n$ cartes, soit 6 pour 4 cartes et 45 pour 10, chacune avec ses fils et
+ses connecteurs. Le bus CAN (\emph{Controller Area Network}), inventé par Bosch pour
+l'automobile dans les années 1980, résout ce problème : toutes les cartes sont branchées
+sur \textbf{la même paire de fils}, \texttt{CAN\_H} et \texttt{CAN\_L}, et y parlent chacune
+à leur tour (figure~\ref{fig:p2p-bus}, à droite).
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[>=Stealth,scale=0.92,transform shape,
+  carte/.style={draw,rounded corners=2pt,fill=fondgris,minimum width=2.1cm,
+                minimum height=0.8cm,align=center,font=\small}]
+  % ---- point à point
+  \begin{scope}
+    \node[carte] (m) at (0,2.4) {Moteurs};
+    \node[carte] (b) at (3.6,2.4) {Batterie};
+    \node[carte] (c) at (0,0) {Capteurs};
+    \node[carte] (t) at (3.6,0) {Tableau\\de bord};
+    \foreach \a/\b in {m/b,m/c,m/t,b/c,b/t,c/t} \draw[thick] (\a) -- (\b);
+    \node[font=\small\bfseries] at (1.8,-1.1) {Point à point : 6 liaisons};
+    \node[font=\scriptsize,gris] at (1.8,-1.55) {10 cartes : 45 liaisons};
+  \end{scope}
+  % ---- bus
+  \begin{scope}[xshift=7cm]
+    \draw[rouge,very thick] (-0.4,1.35) -- (8.4,1.35) node[right,font=\scriptsize]{CAN\_H};
+    \draw[bleu,very thick] (-0.4,1.05) -- (8.4,1.05) node[right,font=\scriptsize]{CAN\_L};
+    \foreach \x/\n in {0.7/Moteurs,2.9/Batterie,5.1/Capteurs,7.3/{Tableau\\de bord}} {
+      \node[carte] at (\x,2.6) {\n};
+      \draw[thick] (\x-0.15,2.2) -- (\x-0.15,1.35);
+      \draw[thick] (\x+0.15,2.2) -- (\x+0.15,1.05);
+    }
+    \node[font=\small\bfseries] at (4,-0.1) {Bus CAN : 2 fils pour toutes les cartes};
+    \node[font=\scriptsize,gris] at (4,-0.55) {ajouter une carte = se brancher sur la paire};
+  \end{scope}
+\end{tikzpicture}
+\caption{Relier quatre cartes : liaisons point à point (à gauche) ou bus CAN (à droite).}
+\label{fig:p2p-bus}
+\end{figure}
+
+\subsection*{Pourquoi le CAN ?}
+
+\begin{itemize}
+  \item \textbf{Moins de câbles} : deux fils suffisent quel que soit le nombre de cartes,
+        d'où moins de poids, de coût et de connecteurs.
+  \item \textbf{Résistance aux parasites} : l'information est codée par la
+        \emph{différence} de tension entre les deux fils (section~\ref{sec:can-signal}).
+  \item \textbf{Fiabilité} : chaque trame est vérifiée par toutes les cartes, et une trame
+        abîmée est renvoyée automatiquement.
+  \item \textbf{Priorités sans chef d'orchestre} : si deux cartes parlent en même temps,
+        la plus prioritaire passe sans que rien ne soit perdu
+        (section~\ref{sec:can-arbitrage}).
+\end{itemize}
+
+Ces qualités en ont fait le réseau standard de l'automobile, des machines agricoles, des
+robots et de nombreux équipements industriels.
+
+% ---------------------------------------------------------------------
+\section{Le bus CAN en bref}
+\label{sec:can}
+% ---------------------------------------------------------------------
+
+\subsection{Un bus de deux fils, fermé à ses deux bouts}
+
+Chaque carte, ou \emph{nœud}, comporte deux éléments (figure~\ref{fig:can-topo}) :
+\begin{itemize}
+  \item un \textbf{contrôleur CAN}, intégré au microcontrôleur, qui fabrique et lit les
+        trames sous forme de bits logiques (broches TX et RX) ;
+  \item un \textbf{transceiver}, petite puce qui traduit ces bits en tensions sur
+        \texttt{CAN\_H} et \texttt{CAN\_L}, et inversement.
+\end{itemize}
+La paire de fils est torsadée et fermée à chaque extrémité par une résistance de
+\SI{120}{\ohm}, égale à l'impédance du câble. Sans elle, le signal se réfléchirait en bout
+de ligne comme un écho et brouillerait les bits suivants.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  mcu/.style={draw,fill=bleu!12,minimum width=2.2cm,minimum height=0.7cm,align=center,font=\scriptsize},
+  trx/.style={draw,fill=orange!15,minimum width=2.2cm,minimum height=0.6cm,align=center,font=\scriptsize}]
+  \draw[rouge,very thick] (-0.6,0.3) -- (14.6,0.3);
+  \draw[bleu,very thick] (-0.6,0) -- (14.6,0);
+  \node[font=\scriptsize,rouge,above] at (-0.2,0.3) {CAN\_H};
+  \node[font=\scriptsize,bleu,below] at (-0.2,0) {CAN\_L};
+  \foreach \x in {-0.6,14.6} {
+    \draw (\x,0.3) -- (\x+0.0,0.3);
+    \draw[fill=white] (\x-0.12,-0.05) rectangle (\x+0.12,0.35);
+  }
+  \node[font=\scriptsize,align=center] at (-0.6,-0.6) {\SI{120}{\ohm}};
+  \node[font=\scriptsize,align=center] at (14.6,-0.6) {\SI{120}{\ohm}};
+  \foreach \x/\n [count=\k] in {2/Nœud 1,5.5/Nœud 2,9/Nœud 3,12.5/Nœud 4} {
+    \node[mcu] (m\k) at (\x,2.9) {Microcontrôleur\\(contrôleur CAN)};
+    \node[trx] (t\k) at (\x,1.6) {Transceiver};
+    \draw[->] ([xshift=-0.4cm]m\k.south) -- node[left,font=\tiny]{TX} ([xshift=-0.4cm]t\k.north);
+    \draw[<-] ([xshift=0.4cm]m\k.south) -- node[right,font=\tiny]{RX} ([xshift=0.4cm]t\k.north);
+    \draw[rouge,thick] ([xshift=-0.3cm]t\k.south) -- ++(0,-1.0);
+    \draw[bleu,thick] ([xshift=0.3cm]t\k.south) -- ++(0,-1.3);
+    \fill[rouge] ([xshift=-0.3cm]t\k.south) ++(0,-1.0) circle (1.5pt);
+    \fill[bleu] ([xshift=0.3cm]t\k.south) ++(0,-1.3) circle (1.5pt);
+    \node[font=\small\bfseries,above] at (m\k.north) {\n};
+  }
+\end{tikzpicture}
+\caption{Architecture d'un bus CAN : chaque nœud a un contrôleur et un transceiver ; la
+paire torsadée est fermée par \SI{120}{\ohm} à chaque bout.}
+\label{fig:can-topo}
+\end{figure}
+
+\subsection{Un signal différentiel : dominant et récessif}
+\label{sec:can-signal}
+
+Le bus n'a que deux états (figure~\ref{fig:can-niveaux}) :
+\begin{itemize}
+  \item \textbf{récessif} (bit 1) : aucun transceiver ne force le bus. Les deux fils
+        restent au repos, vers \SI{2.5}{V}, et leur différence est nulle ;
+  \item \textbf{dominant} (bit 0) : un transceiver tire \texttt{CAN\_H} vers \SI{3.5}{V} et
+        \texttt{CAN\_L} vers \SI{1.5}{V}, soit une différence d'environ \SI{2}{V}.
+\end{itemize}
+Le récepteur ne regarde que la différence $V_{\mathrm{CAN\_H}} - V_{\mathrm{CAN\_L}}$ :
+au-dessus de \SI{0.9}{V} il lit un 0, en dessous de \SI{0.5}{V} un 1. Un parasite
+électromagnétique touche les deux fils torsadés presque de la même façon : il décale les
+deux tensions ensemble, mais leur différence ne change pas. C'est ce qui rend le CAN si
+robuste dans l'environnement électriquement bruyant d'un véhicule.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth]
+  \draw[->] (0,0) -- (12.3,0) node[right,font=\scriptsize]{$t$};
+  \draw[->] (0,0) -- (0,4.3) node[above,font=\scriptsize]{V};
+  \foreach \v in {1.5,2.5,3.5} {
+    \draw[gris,densely dotted] (0,\v) -- (12,\v);
+    \node[left,font=\scriptsize] at (0,\v) {\SI{\v}{V}};
+  }
+  % CAN_H et CAN_L : récessif, dominant, récessif, dominant, récessif
+  \draw[rouge,very thick] (0,2.55) -- (2,2.55) -- (2,3.5) -- (4,3.5) -- (4,2.55) -- (6,2.55)
+       -- (6,3.5) -- (8,3.5) -- (8,2.55) -- (12,2.55);
+  \draw[bleu,very thick] (0,2.45) -- (2,2.45) -- (2,1.5) -- (4,1.5) -- (4,2.45) -- (6,2.45)
+       -- (6,1.5) -- (8,1.5) -- (8,2.45) -- (12,2.45);
+  % parasite commun sur la fin
+  \draw[rouge,thick,decorate,decoration={snake,amplitude=0.6mm,segment length=4mm}]
+       (9,2.55) -- (12,2.55);
+  \node[rouge,font=\scriptsize,right] at (12,2.85) {CAN\_H};
+  \node[bleu,font=\scriptsize,right] at (12,2.15) {CAN\_L};
+  \foreach \x/\t in {1/récessif\\(1),3/dominant\\(0),5/récessif\\(1),7/dominant\\(0)}
+    \node[font=\scriptsize,align=center] at (\x,4.0) {\t};
+  \node[font=\scriptsize,align=center,text width=3cm] at (10.5,4.0)
+       {parasite commun :\\la différence reste nulle};
+\end{tikzpicture}
+\caption{Tensions sur le bus. Un bit 0 (dominant) écarte les deux fils ; un bit 1
+(récessif) les laisse au repos. Seule leur différence porte l'information.}
+\label{fig:can-niveaux}
+\end{figure}
+
+\subsection{La trame CAN}
+\label{sec:can-trame}
+
+Les cartes n'échangent pas des bits isolés mais des \textbf{trames}, des paquets de bits
+au format fixé par la norme ISO~11898. Le banc utilise le format standard CAN 2.0A, dont
+la structure est donnée figure~\ref{fig:can-trame}.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=0.135cm,y=1cm]
+  \tikzset{champ/.style={draw,minimum height=0.8cm,font=\scriptsize,align=center,inner sep=1pt}}
+  \def\ch#1#2#3#4{\node[champ,fill=#4,minimum width=#2*0.135cm,anchor=west] at (#1,0) {#3};}
+  \ch{0}{6}{SOF}{gris!25}
+  \ch{6}{22}{Identifiant\\11 bits}{rouge!20}
+  \ch{28}{6}{RTR}{gris!25}
+  \ch{34}{6}{IDE\\r0}{gris!25}
+  \ch{40}{8}{DLC\\4 b}{bleu!15}
+  \ch{48}{30}{Données\\0 à 8 octets}{vert!20}
+  \ch{78}{20}{CRC\\15 bits}{orange!20}
+  \ch{98}{9}{ACK\\2 b}{violet!15}
+  \ch{107}{14}{Fin\\EOF 7 b}{gris!25}
+  \draw[decorate,decoration={brace,amplitude=4pt}] (6,0.5) -- (34,0.5)
+       node[midway,above=4pt,font=\scriptsize]{arbitrage};
+  \draw[decorate,decoration={brace,amplitude=4pt,mirror}] (0,-0.5) -- (121,-0.5)
+       node[midway,below=4pt,font=\scriptsize]{trame de 8 octets : 111 bits avec l'intertrame,
+       soit \SI{222}{\micro s} à \SI{500}{kbit/s}};
+\end{tikzpicture}
+\caption{Structure d'une trame de données CAN 2.0A (largeurs non proportionnelles).}
+\label{fig:can-trame}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{2.6cm}|P{1.5cm}|L|}
+\hline
+\textbf{Champ} & \textbf{Taille} & \textbf{Rôle} \\ \hline
+SOF & 1 bit & \emph{Start Of Frame} : un bit dominant qui annonce une trame et sur lequel
+  tous les nœuds se synchronisent. \\ \hline
+Identifiant & 11 bits & Dit ce que contient la trame (« vitesse de roue », « température
+  batterie »\ldots) \textbf{et} fixe sa priorité : plus il est petit, plus la trame est
+  prioritaire. Ce n'est pas l'adresse d'un destinataire : toutes les cartes reçoivent
+  toutes les trames et gardent celles qui les intéressent. \\ \hline
+RTR, IDE, r0 & 3 bits & Type de trame (données ou requête), format standard
+  (11 bits) ou étendu (29 bits), bit réservé. \\ \hline
+DLC & 4 bits & \emph{Data Length Code} : nombre d'octets de données, de 0 à 8. \\ \hline
+Données & 0 à 64 bits & Le contenu utile. Leur découpage en signaux (quel octet porte la
+  vitesse, avec quelle échelle) n'est pas fixé par la norme : c'est le rôle de l'ICD
+  (chapitre~\ref{chap:logiciel}). \\ \hline
+CRC & 15 bits & Code de contrôle calculé sur la trame. Chaque récepteur le recalcule :
+  s'il diffère, la trame est rejetée et l'erreur signalée. \\ \hline
+ACK & 2 bits & L'émetteur envoie un bit récessif ; tout nœud qui a reçu la trame sans
+  erreur le force en dominant. Un émetteur qui ne voit pas cet acquittement sait que
+  personne ne l'a entendu. \\ \hline
+EOF & 7 bits & \emph{End Of Frame}, suivi de 3 bits d'intertrame avant la trame
+  suivante. \\ \hline
+\end{tabularx}
+\caption{Les champs d'une trame CAN 2.0A.}
+\label{tab:can-champs}
+\end{table}
+
+\paragraph{Le bourrage de bits.} Le bus n'a pas de fil d'horloge : chaque récepteur
+découpe le signal en bits avec sa propre horloge et se recale sur les fronts. Pour qu'il
+y ait toujours des fronts, l'émetteur insère un bit de polarité opposée après cinq bits
+identiques (\emph{bit stuffing}) ; le récepteur le retire. Une longue suite de 0 ou de 1
+dans les données ne prive donc jamais les récepteurs de repère. Ce recalage ne suffit
+cependant que si les horloges des nœuds sont déjà très proches les unes des autres : c'est
+la raison des quartz (section~\ref{sec:quartz}).
+
+\subsection{L'identifiant et l'arbitrage : que se passe-t-il si deux cartes parlent en
+même temps ?}
+\label{sec:can-arbitrage}
+
+Une carte peut commencer à émettre dès que le bus est libre. Deux cartes peuvent donc
+commencer exactement au même instant. Le CAN règle ce conflit sans perte grâce à une
+propriété électrique du bus.
+
+\paragraph{Électriquement : le dominant l'emporte toujours.} L'étage de sortie d'un
+transceiver ne fait que deux choses : pour un bit 0, il \emph{tire} activement
+\texttt{CAN\_H} vers le haut et \texttt{CAN\_L} vers le bas ; pour un bit 1, il
+\emph{lâche} le bus (sortie en haute impédance), qui revient au repos par les résistances
+de terminaison. Il n'y a donc jamais de conflit électrique ni de court-circuit : si une
+seule carte tire le bus, il est dominant, quelles que soient les autres. Le bus se comporte
+comme un ET logique entre tous les émetteurs (figure~\ref{fig:can-arbitrage}, à gauche) :
+\[
+  \text{bus} = \text{bit}_{1} \;\text{ET}\; \text{bit}_{2} \;\text{ET}\; \ldots
+  \qquad\text{(0 si au moins une carte émet 0)}
+\]
+
+\paragraph{Logiquement : chaque émetteur relit le bus.} Pendant qu'il émet
+l'identifiant, chaque contrôleur compare bit à bit ce qu'il envoie à ce qu'il relit sur
+RX. S'il envoie un 1 et relit un 0, une carte plus prioritaire émet en même temps : il
+s'arrête aussitôt et devient récepteur. Le gagnant, lui, n'a rien remarqué : sa trame
+continue intacte. Le perdant réessaiera dès que le bus sera libre. C'est l'\textbf{arbitrage
+bit à bit non destructif}, et c'est pourquoi l'identifiant le plus petit (celui qui a le
+premier 0 là où l'autre a un 1) est le plus prioritaire.
+
+\begin{figure}[!htb]
+\centering
+\begin{minipage}[c]{0.36\linewidth}
+\centering\small
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Carte A} & \textbf{Carte B} & \textbf{Bus} \\ \hline
+1 (lâche) & 1 (lâche) & 1 \\ \hline
+1 (lâche) & 0 (tire) & \textbf{0} \\ \hline
+0 (tire) & 1 (lâche) & \textbf{0} \\ \hline
+0 (tire) & 0 (tire) & 0 \\ \hline
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.62\linewidth}
+\centering
+\begin{tikzpicture}[x=0.42cm,y=0.42cm]
+  \def\ligne#1#2#3{%
+    \node[left,font=\scriptsize] at (0,#1+0.5) {#2};
+    \foreach \b [count=\i from 0] in {#3} {
+      \if x\b\else
+      \if0\b\def\coul{rouge!15}\else\def\coul{white}\fi
+      \node[draw,minimum size=0.42cm,inner sep=0,font=\scriptsize,
+            fill=\coul] at (\i+0.5,#1+0.5) {\b};
+      \fi}}
+  \ligne{4}{N1 (\texttt{0x0F0})}{0,0,0,1,1,1,1,0,0,0,0}
+  \ligne{2.6}{N2 (\texttt{0x20F})}{0,1,x,x,x,x,x,x,x,x,x}
+  \ligne{1.2}{Bus}{0,0,0,1,1,1,1,0,0,0,0}
+  \draw[orange,very thick] (1,0.6) rectangle (2,5.2);
+  \node[font=\scriptsize,align=center,orange!80!black] at (6.5,-0.4)
+       {bit 2 : N2 émet 1 mais relit 0 $\Rightarrow$ il se tait};
+  \foreach \i in {1,...,11} \node[font=\tiny,gris] at (\i-0.5,5.6) {\i};
+\end{tikzpicture}
+\end{minipage}
+\caption{À gauche : le bus vaut 0 dès qu'une carte émet 0. À droite : arbitrage entre les
+identifiants \texttt{0x0F0} (N1) et \texttt{0x20F} (N2), émis en même temps. N2 perd au
+deuxième bit et laisse passer N1 sans que sa trame soit abîmée.}
+\label{fig:can-arbitrage}
+\end{figure}
+
+\subsection{Détection et confinement des erreurs}
+\label{sec:can-erreurs}
+
+Chaque contrôleur surveille le bus en permanence (CRC, bourrage, format, acquittement,
+relecture de ses propres bits). À la moindre anomalie, il émet une \emph{trame d'erreur}
+qui fait rejeter la trame par tous les nœuds, et l'émetteur la renvoie automatiquement.
+Chaque nœud tient deux compteurs : TEC (erreurs en émission) et REC (en réception),
+augmentés de 8 à chaque erreur et diminués de 1 à chaque trame réussie.
+\begin{itemize}
+  \item jusqu'à 127 : le nœud est \emph{error-active}, il fonctionne normalement ;
+  \item au-delà de 127 : il devient \emph{error-passive} et ne peut plus détruire les
+        trames des autres pour signaler une erreur ;
+  \item TEC au-delà de 255 : il passe en \emph{bus-off} et se retire seul du bus.
+\end{itemize}
+Ainsi, une carte défaillante finit par se taire d'elle-même au lieu de bloquer tout le
+réseau. Ces compteurs sont au cœur des mesures du banc (chapitre~\ref{chap:essais}).
+
+% ---------------------------------------------------------------------
+\section{Le projet}
+% ---------------------------------------------------------------------
+
+\subsection{Le problème posé}
+
+À l'ENSEA, quatre projets de deuxième année ont besoin d'un bus CAN : le cobot,
+l'Ecomarathon, la Formula Student et le chariot MIR1000. Sans règles communes, chaque
+groupe choisirait son débit et ses identifiants, construirait son propre réseau et le
+testerait à la main. Les outils ne seraient pas réutilisables d'un projet à l'autre, et
+les cartes ne pourraient pas être mises sur le même bus.
+
+\subsection{Le projet en une page}
+
+Notre projet fournit aux groupes partenaires les trois éléments de la
+figure~\ref{fig:projet} : un standard commun pour décrire les messages, un banc de test
+pour vérifier qu'un bus fonctionne, et les outils pour observer et piloter ce banc.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[>=Stealth,scale=0.95,transform shape,
+  bloc/.style={draw,rounded corners=3pt,thick,align=center,font=\small,inner sep=5pt},
+  noeud/.style={draw,fill=bleu!12,minimum width=1.9cm,minimum height=1.1cm,align=center,font=\scriptsize}]
+  % --- 1 standard
+  \node[bloc,fill=bordeaux!10,text width=3.6cm] (icd) at (0,3.2)
+    {\textbf{\textcircled{\scriptsize 1} Standard commun}\\[2pt]
+     \footnotesize CAN 2.0A, \SI{500}{kbit/s}\\ ICD : un fichier qui décrit tous les messages};
+  \node[bloc,fill=fondgris,text width=3.6cm] (gen) at (0,0.6)
+    {\footnotesize Générateur de code\\ $\rightarrow$ C des cartes, Python du PC,\\ DBC, tableaux du rapport};
+  \draw[->,thick] (icd) -- (gen);
+  % --- 2 banc
+  \begin{scope}[xshift=5.2cm]
+    \draw[rouge,very thick] (0,0.75) -- (10.3,0.75);
+    \draw[bleu,very thick] (0,0.5) -- (10.3,0.5);
+    \foreach \x/\n/\r in {1.4/N1/{commande\\énergie},4.0/N2/{IMU,\\vitesse},6.6/N3/{batterie,\\temp.},9.2/N4/{nœud\\« en panne »}} {
+      \node[noeud] (\n) at (\x,2.1) {\textbf{\n}\\\r};
+      \draw[thick] (\x-0.12,1.55) -- (\x-0.12,0.75);
+      \draw[thick] (\x+0.12,1.55) -- (\x+0.12,0.5);
+    }
+    \node[bloc,fill=orange!15,font=\scriptsize] (fautes) at (9.2,-0.55) {Boîtier de fautes\\SW1 SW2 SW3};
+    \draw[thick] (fautes.north) -- (9.2,0.5);
+    \node[font=\scriptsize,align=center] at (5.3,3.25)
+      {\textbf{\textcircled{\scriptsize 2} Banc de test} : 4 cartes Nucleo identiques ;\\
+       chaque carte note la qualité de ce qu'elle reçoit};
+  \end{scope}
+  % --- 3 outils
+  \node[bloc,fill=vert!12,text width=4.4cm] (pc) at (7.6,-1.9)
+    {\textbf{\textcircled{\scriptsize 3} Outils}\\[2pt]
+     \footnotesize logiciel PC, simulation 3D,\\ adaptateur USB-CAN maison};
+  \draw[thick,<->] (pc.north) -- (7.6,0.5) node[midway,right,font=\scriptsize]{USB-CAN};
+  \draw[->,thick,dashed] (gen.east) -- node[above,font=\scriptsize]{firmware} (5.6,1.6);
+\end{tikzpicture}
+\caption{Le projet en un schéma : le standard (à gauche) génère le code des cartes ; le
+banc (en haut à droite) fait communiquer quatre nœuds et provoque des pannes ; le PC
+(en bas) observe et pilote le tout.}
+\label{fig:projet}
+\end{figure}
+
+Un standard commun rend les débits et les identifiants des groupes compatibles, et
+permet à un même outil de servir à tous les projets. Un banc partagé donne des tests
+identiques d'un projet à l'autre et, comme chaque nœud note ce qu'il reçoit, il localise
+un défaut sur une branche précise du bus, ce que le PC seul ne peut pas faire.
+
+\subsection{Périmètre}
+
+Nous livrons le standard, le banc et les outils. Les groupes partenaires s'en servent pour
+valider leurs propres cartes, et nous les accompagnons à leur demande. Ce périmètre a été
+recentré en cours de projet : les fiches ICD envoyées aux partenaires ne sont pas encore
+revenues, et le projet ne devait pas dépendre de leur calendrier (décision 1,
+section~\ref{sec:decisions}).

@@ -415,7 +415,7 @@ banc-can/
 ├── README.md  CHANGELOG.md  LICENSE
 ├── CMakeLists.txt  CMakePresets.json
 ├── .gitignore  .gitattributes  .gitmodules  .clang-format  .editorconfig
-├── .github/workflows/ci.yml
+├── (../.github/workflows/ci.yml, à la racine du dépôt)
 ├── icd/bench_icd.yaml  icd/schema.json
 ├── tools/codegen/               # YAML -> C, Python, DBC, LaTeX
 ├── firmware/

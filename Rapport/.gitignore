@@ -1,0 +1,10 @@
+# Fichiers produits par la compilation LaTeX
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.synctex.gz
+# Le PDF remis est Rapport_Decembre_Banc_Can.pdf
+rapport_G69.pdf

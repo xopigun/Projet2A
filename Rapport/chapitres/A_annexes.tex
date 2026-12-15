@@ -1,0 +1,101 @@
+% =====================================================================
+\chapter{Calcul du bit et tolérance d'horloge}
+\label{ann:bit}
+% =====================================================================
+
+\begin{center}
+\begin{tikzpicture}[x=0.9cm]
+  \draw[fill=bleu!25] (0,0) rectangle (1,0.8) node[midway,font=\scriptsize]{SYNC};
+  \draw[fill=fondgris] (1,0) rectangle (14,0.8) node[midway,font=\small]{TSEG1 = 13 quanta};
+  \draw[fill=bordeaux!20] (14,0) rectangle (16,0.8) node[midway,font=\small]{TSEG2};
+  \foreach \i in {0,...,16} \draw (\i,0) -- (\i,-0.12);
+  \draw[->,thick,rouge] (14,1.4) -- (14,0.85);
+  \node[above,font=\small,rouge] at (14,1.4) {échantillonnage à \SI{87.5}{\percent}};
+  \draw[<->] (0,-0.45) -- (16,-0.45) node[midway,below,font=\small]{16 quanta de
+    \SI{125}{ns} = \SI{2}{\micro s}};
+\end{tikzpicture}
+\end{center}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Étape} & \textbf{Calcul} & \textbf{Résultat} \\ \hline
+Horloge CAN (nœuds) & \SI{24}{MHz} (quartz) $\div 3 \times 40 \div 4$ & \SI{80}{MHz} \\ \hline
+Horloge CAN (adaptateur) & \SI{8}{MHz} (quartz) $\div 2 \times 40 \div 2$ & \SI{80}{MHz} \\ \hline
+Quantum $t_q$ & $10 \div \SI{80}{MHz}$ & \SI{125}{ns} \\ \hline
+Durée d'un bit & $(1 + 13 + 2) \times \SI{125}{ns}$ & \SI{2}{\micro s}, soit
+  \SI{500}{kbit/s} \\ \hline
+Point d'échantillonnage & $(1 + 13) \div 16$ & \SI{87.5}{\percent} \\ \hline
+Tolérance d'horloge & $\min\left(\frac{2}{20 \cdot 16}\,;\,\frac{2}{2(13 \cdot 16 - 2)}
+  \right)$ & \SI{0.485}{\percent} \\ \hline
+\end{tabular}
+\caption{Réglage du bit.}
+\end{table}
+
+La configuration complète du contrôleur, générée à partir des fichiers de configuration
+des cartes, est la suivante.
+
+\input{../banc-can/docs/latex/config_logicielle}
+
+% =====================================================================
+\chapter{Codage des messages}
+\label{ann:icd}
+% =====================================================================
+
+Tableau généré automatiquement à partir de \texttt{icd/bench\_icd.yaml}. « Intel »
+désigne l'ordre little-endian ; S indique un signal signé.
+
+{\small\setlength{\tabcolsep}{3.5pt}
+\input{../banc-can/docs/latex/icd_encoding_table}
+}
+
+% =====================================================================
+\chapter{Registre des risques}
+\label{ann:risques}
+% =====================================================================
+
+P : probabilité, I : impact (de 1 à 5), C : criticité $= P \times I$.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{|P{1.3cm}|P{4cm}|c|c|c|P{1.6cm}|L|}
+\hline
+\textbf{ID} & \textbf{Risque} & \textbf{P} & \textbf{I} & \textbf{C} & \textbf{État} &
+  \textbf{Parade} \\ \hline
+R1 & Fiches ICD des partenaires tardives & 4 & 3 & 12 & rencontré &
+  relances ; banc indépendant des partenaires \\ \hline
+R18 & Composant clé introuvable & 1 & 4 & 4 & atténué &
+  adaptateur maison ; CH340C acheté par nos soins \\ \hline
+N1 & Fils volants instables & 4 & 4 & 16 & rencontré & cartes porteuses, bornes Wago \\ \hline
+N2 & Absence de masse commune et de VIO & 3 & 4 & 12 & rencontré &
+  câblage par nœud ; intégré aux cartes \\ \hline
+N3 & Inversion CAN\_H / CAN\_L & 3 & 3 & 9 & rencontré &
+  bornier H, L, masse dans le même ordre partout \\ \hline
+N4 & Panne de la supervision PC (pilote ZLG) & 2 & 3 & 6 & résolu &
+  notre pilote WinUSB \\ \hline
+N5 & Écran : compteurs faux & 3 & 2 & 6 & résolu & correctif et 2 tests \\ \hline
+N6 & Court-circuit \SI{48}{V} / \SI{5}{V} (partenaires) & 2 & 5 & 10 & nouveau &
+  isolation galvanique côté partenaires \\ \hline
+N7 & Terminaison \SI{120}{\ohm} coupée & 2 & 4 & 8 & nouveau &
+  test T1 : \SI{60}{\ohm} mesurés hors tension \\ \hline
+N8 & Délai des PCB fabriqués à l'étranger & 3 & 4 & 12 & nouveau &
+  tests sur le câblage actuel en repli \\ \hline
+N9 & Dépassement du budget & 3 & 2 & 6 & nouveau & composants du FabLab \\ \hline
+R16 & Horloges différentes & 1 & 4 & 4 & atténué & quartz sur chaque nœud ;
+  débit vérifié par le test T2 \\ \hline
+R6, R8, R9--R11 & Commande tardive, brochage, Blue Pill, périmètre & — & — & — & clos &
+  vérifications, décision A \\ \hline
+\end{tabularx}
+\caption{Registre des risques au \docdate.}
+\end{table}
+
+% =====================================================================
+\chapter{Moniteur du logiciel PC}
+% =====================================================================
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\linewidth]{moniteur_pc.png}
+  \caption{Trames du dialogue N1 $\leftrightarrow$ N2 dans le moniteur du logiciel PC.}
+\end{figure}

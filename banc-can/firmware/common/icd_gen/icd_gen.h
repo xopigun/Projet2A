@@ -132,7 +132,7 @@ const bench_frame_info_t *bench_frame_by_id(uint16_t can_id);
 /* --- ARM (DLC 8) ------------------------------ */
 
 /**
- * Ordre d'armement. À sa réception, chaque contendant place sa trame de test dans sa boîte d'émission et incrémente son compteur « ARM reçus ». Contenu nul.
+ * Ordre d'armement. À sa réception, chaque concurrent place sa trame de test dans sa boîte d'émission et incrémente son compteur « ARM reçus ». Contenu nul.
  */
 /* ARM ne transporte aucun signal : 8 octets nuls. */
 #define BENCH_ARM_DLC 8u
@@ -140,7 +140,7 @@ const bench_frame_info_t *bench_frame_by_id(uint16_t can_id);
 /* --- GO (DLC 8) ------------------------------ */
 
 /**
- * Trame de 8 octets sans contenu utile : elle occupe le bus (environ 250 µs) le temps que tous les contendants aient armé. Contenu nul.
+ * Trame de 8 octets sans contenu utile : elle occupe le bus (environ 250 µs) le temps que tous les nœuds concurrents aient armé. Contenu nul.
  */
 /* GO ne transporte aucun signal : 8 octets nuls. */
 #define BENCH_GO_DLC 8u
@@ -276,7 +276,7 @@ void bench_quality_unpack(bench_quality_t *dst, const uint8_t *data);
 /* --- ENERGY_COMMAND (DLC 8) ------------------------------ */
 
 /**
- * Commande énergie émise périodiquement par N1 ; contendant de rang 1 attendu.
+ * Commande énergie émise périodiquement par N1 ; concurrent de rang 1 attendu.
  */
 typedef struct {
     float torque_setpoint;
@@ -306,7 +306,7 @@ void bench_energy_command_unpack(bench_energy_command_t *dst, const uint8_t *dat
 /* --- IMU_SPEED (DLC 8) ------------------------------ */
 
 /**
- * IMU et vitesse roue émises par N2 ; contendant de rang 2 attendu. Le capteur MPU-6050 (0x68) est utilisé s'il est détecté, sinon la séquence déterministe déclarée en bas de ce fichier prend le relais.
+ * IMU et vitesse roue émises par N2 ; concurrent de rang 2 attendu. Le capteur MPU-6050 (0x68) est utilisé s'il est détecté, sinon la séquence déterministe déclarée en bas de ce fichier prend le relais.
  */
 typedef struct {
     float accel_x;
@@ -334,7 +334,7 @@ void bench_imu_speed_unpack(bench_imu_speed_t *dst, const uint8_t *data);
 /* --- TEMP_BATTERY (DLC 8) ------------------------------ */
 
 /**
- * Température et état batterie émis par N3 ; contendant de rang 3 attendu. Le DS18B20 est utilisé s'il est détecté, sinon la séquence déterministe.
+ * Température et état batterie émis par N3 ; concurrent de rang 3 attendu. Le DS18B20 est utilisé s'il est détecté, sinon la séquence déterministe.
  */
 typedef struct {
     float temperature;

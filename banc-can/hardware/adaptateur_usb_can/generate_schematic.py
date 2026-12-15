@@ -273,11 +273,15 @@ F1 = part("Device:Polyfuse", "F1", "500mA", 53.34, 58.42, {"1": WIRED, "2": WIRE
           "Fuse:Fuse_1206_3216Metric_Pad1.42x1.75mm_HandSolder", rot=90, text_at=(53.34, 52.07, 54.61))
 _xv = at(J1, "1")[0] + 2.54  # sur la grille de 1,27 mm
 path(at(J1, "1"), (_xv, at(F1, "1")[1]), at(F1, "1"))
-# Le symbole USB-A déclare VBUS et GND en entrées d'alimentation : la fiche alimente la carte.
-flag(_xv, at(F1, "1")[1])
 path(at(J1, "5"), at(J1, "4"))
-flag(at(J1, "4")[0], at(J1, "4")[1] + STUB)
 name("VBUS", *at(J1, "1"))
+# Le symbole USB-A déclare VBUS et GND en entrées d'alimentation : la fiche alimente la carte.
+# Drapeaux posés à l'écart, sous J1, pour ne masquer ni F1 ni la broche GND de J1.
+path((22.86, 93.98), (27.94, 93.98))
+name("VBUS", 22.86, 93.98, angle=180)
+flag(27.94, 93.98)
+power("GND", 43.18, 93.98, (0, 1))
+flag(43.18, 93.98)
 # Rail +5 V : F1 vers C1 et le régulateur
 path(at(F1, "2"), (63.5, 58.42), (68.58, 58.42), (76.2, 58.42), (83.82, 58.42), (91.44, 58.42))
 for x in (63.5, 76.2, 83.82):
