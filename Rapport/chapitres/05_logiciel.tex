@@ -1,0 +1,326 @@
+% =====================================================================
+\chapter{Standard commun et logiciel}
+\label{chap:logiciel}
+% =====================================================================
+
+\section{L'ICD, source unique}
+
+L'ICD (\emph{Interface Control Document}) décrit tous les messages du bus : leur
+identifiant, leur période, leur émetteur, et la place de chaque signal dans les 8 octets
+de la trame (octet, bit, longueur, échelle, unité). Elle tient dans un seul fichier
+texte, \texttt{icd/bench\_icd.yaml}, lisible par un humain et versionné dans le dépôt.
+
+Un même message sert à quatre endroits : le code des cartes, le logiciel PC, les outils
+CAN du commerce et ce rapport. Le recopier à la main dans chacun serait une source
+d'erreurs certaine. Un générateur, \texttt{python -m tools.codegen}, produit donc tout à
+partir du YAML (figure~\ref{fig:codegen}) :
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[>=Stealth, box/.style={draw,rounded corners=2pt,fill=fondgris,
+  minimum height=0.8cm,minimum width=3.6cm,align=center,font=\small}]
+  \node[box,fill=bordeaux!15] (icd) at (0,0) {ICD\\\texttt{bench\_icd.yaml}};
+  \node[box,fill=bleu!15] (gen) at (4.2,0) {Générateur\\\texttt{tools.codegen}};
+  \node[box] (c) at (9,1.5) {Code C des cartes\\\texttt{pack} / \texttt{unpack}};
+  \node[box] (py) at (9,0.5) {Module Python du PC};
+  \node[box] (dbc) at (9,-0.5) {Fichier DBC\\(outils du commerce)};
+  \node[box] (tex) at (9,-1.5) {Tableaux \LaTeX{}\\(ce rapport)};
+  \draw[->] (icd) -- (gen);
+  \foreach \n in {c,py,dbc,tex} \draw[->] (gen.east) -- (\n.west);
+\end{tikzpicture}
+\caption{Génération de code : un seul fichier YAML décrit les messages ; le générateur en
+tire le code des cartes, celui du PC, le fichier DBC et les tableaux de messages.}
+\label{fig:codegen}
+\end{figure}
+
+\aretenir{on modifie l'ICD et on relance le générateur ; le code généré n'est jamais
+retouché à la main. Une différence de codage entre la carte et le PC devient impossible.}
+
+Exemple : dans l'ICD, le message de N1 est déclaré ainsi (extrait).
+\begin{lstlisting}
+- name: ENERGY_COMMAND
+  id: 0x100
+  period_ms: 20
+  signals:
+    - { name: torque_setpoint, start_byte: 0, length: 16,
+        signed: true, factor: 0.1, unit: "N.m" }
+\end{lstlisting}
+Le générateur en tire, côté carte :
+\begin{lstlisting}[language=C]
+#define BENCH_ID_ENERGY_COMMAND 0x100
+void bench_energy_command_pack(uint8_t *data, const bench_energy_command_t *src);
+void bench_energy_command_unpack(bench_energy_command_t *dst, const uint8_t *data);
+\end{lstlisting}
+\texttt{pack} range les valeurs physiques dans les 8 octets : il divise par l'échelle
+(\SI{12.5}{N.m} devient l'entier 125), borne la valeur pour qu'elle ne déborde pas sur le
+champ voisin, puis la place au bon bit. \texttt{unpack} fait l'inverse et restaure le
+signe des valeurs négatives.
+
+Le format DBC est le format standard des outils CAN (ZLG, Vector, PCAN\ldots) : un
+partenaire peut décoder notre bus avec son propre outil sans rien ressaisir.
+
+\section{Les messages du banc}
+\label{sec:messages}
+
+\subsection{Plan d'adressage}
+
+Les identifiants de service du banc sont portés par un « profil réseau ». Le profil par
+défaut, \texttt{bench}, évite les identifiants prédéfinis de CANopen : un partenaire qui
+utilise CANopen n'entre pas en conflit avec le banc. Si un partenaire utilise déjà ces
+plages, le profil \texttt{alt\_high} décale tout de \texttt{0x10}. Le heartbeat est placé
+en \texttt{0x78x}, la priorité la plus basse du bus : il ne gêne jamais les messages
+utiles.
+
+\input{../banc-can/docs/latex/icd_reserved_ids}
+
+\subsection{Messages de service}
+
+\begin{itemize}
+  \item \textbf{ARM et GO} servent au test d'arbitrage (T3). ARM demande à chaque nœud de
+        préparer sa trame de test ; GO occupe le bus environ \SI{250}{\micro s}. Quand il
+        se libère, les trois nœuds émettent au même instant, et l'on vérifie que la trame
+        la plus prioritaire gagne toujours.
+  \item \textbf{BENCH\_CFG} est un ordre du PC à un nœud : « passe dans tel mode de panne
+        pendant tant de millisecondes ». Les modes sont : 0 normal, 1 bavard (inonde le
+        bus), 2 mauvais débit (\SI{250}{kbit/s}), 3 longueur de trame incohérente,
+        4 silencieux, 5 \emph{bus-off} maintenu. Toute panne est bornée dans le temps et
+        révocable.
+  \item \textbf{BENCH\_RESULT} est le compte rendu du nœud à la fin du test.
+  \item \textbf{HEARTBEAT} (toutes les \SI{500}{ms}) est le bulletin de santé du nœud :
+        état du contrôleur (actif, avertissement, passif, \emph{bus-off}), compteurs TEC
+        et REC lus dans les registres du contrôleur, horloge qualifiée ou non, et
+        compteurs de pertes internes.
+  \item \textbf{QUALITY} (toutes les \SI{500}{ms}) est la note de 0 à 100 que le nœud
+        donne aux trames qu'il reçoit, avec trois compteurs : trames \textbf{P}erdues
+        (saut du compteur de trame), \textbf{A}bîmées (longueur, somme de contrôle ou
+        contenu faux) et en \textbf{R}etard (hors de la période de \SI{20}{ms}).
+\end{itemize}
+
+\subsection{Messages applicatifs}
+
+Trois messages imitent ceux d'un véhicule (tableau~\ref{tab:msg-applicatifs}). Ce ne sont
+pas des spécifications pour les partenaires, mais les vecteurs de test du banc et les
+concurrents du test d'arbitrage : leurs identifiants fixent l'ordre attendu, N1 d'abord.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|c|P{3.1cm}|c|c|L|}
+\hline
+\textbf{ID} & \textbf{Nom} & \textbf{Émetteur} & \textbf{Période} & \textbf{Signaux principaux} \\ \hline
+\texttt{0x100} & \texttt{ENERGY\_COMMAND} & N1 & \SI{20}{ms} &
+  consigne de couple, de vitesse et de courant \\ \hline
+\texttt{0x200} & \texttt{IMU\_SPEED} & N2 & \SI{20}{ms} &
+  accélérations, vitesse de rotation (MPU-6050), vitesse de roue \\ \hline
+\texttt{0x300} & \texttt{TEMP\_BATTERY} & N3 & \SI{20}{ms} &
+  température, tension, courant et état de charge de la batterie \\ \hline
+\end{tabularx}
+\caption{Messages applicatifs du banc. Chacun porte aussi un compteur de trame et une
+somme de contrôle, qui servent à la mesure de qualité.}
+\label{tab:msg-applicatifs}
+\end{table}
+
+Quand un capteur n'est pas branché, le nœud émet en boucle une \textbf{séquence connue à
+l'avance}, déclarée dans l'ICD et qui inclut les valeurs extrêmes (\SI{-55}{\celsius},
+\SI{125}{\celsius}, \ldots). Le PC sait exactement ce qu'il doit recevoir : le test
+d'encodage devient automatique, sans appareil de mesure. Le détail bit à bit de tous les
+messages est donné en annexe~\ref{ann:icd}.
+
+\section{Tests logiciels sans carte}
+\label{sec:tests-logiciels}
+
+Un test logiciel est un petit programme qui appelle une fonction avec une entrée connue et
+compare le résultat à la valeur attendue. S'il y a le moindre écart, il échoue et affiche
+la valeur attendue et la valeur obtenue. Tous nos tests tournent sur PC, sans carte, et se
+relancent en moins d'une minute après une modification. C'est possible parce
+que la logique du firmware (messages, arbitrage, qualité) est séparée du code propre au
+STM32 ; on peut donc la compiler pour le PC.
+
+\subsection{Test d'encodage : la carte et le PC codent-ils pareil ?}
+
+Si la carte et le PC rangeaient un signal de deux façons différentes, le PC afficherait
+une valeur fausse sans aucune erreur CAN. Ce test l'exclut en comparant trois programmes
+distincts à une même référence (figure~\ref{fig:parite}).
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[>=Stealth, box/.style={draw,rounded corners=2pt,fill=fondgris,
+  minimum height=0.95cm,align=center,font=\small}]
+  \node[box,fill=bordeaux!15,text width=2.4cm] (icd) at (0,0) {ICD (YAML)};
+  \node[box,fill=bleu!15,text width=3.6cm] (ref) at (4.4,0) {292 cas de référence\\{\scriptsize valeurs $\to$ octets attendus}};
+  \node[box,text width=4.6cm] (c) at (10.6,1.3) {Code C de la carte\\{\scriptsize encode les valeurs}};
+  \node[box,text width=4.6cm] (py) at (10.6,0) {Module Python du PC\\{\scriptsize décode, puis réencode}};
+  \node[box,text width=4.6cm] (ct) at (10.6,-1.3) {Bibliothèque \texttt{cantools} + DBC\\{\scriptsize décode (outil externe)}};
+  \draw[->] (icd) -- (ref);
+  \foreach \n in {c,py,ct} \draw[->] (ref.east) -- (\n.west);
+\end{tikzpicture}
+\caption{Test d'encodage : les mêmes cas sont soumis à trois programmes, qui doivent tous
+retomber sur la référence.}
+\label{fig:parite}
+\end{figure}
+
+\paragraph{D'où viennent les 292 cas.} Pour chaque signal de chaque message, un programme
+choisit les valeurs où les erreurs apparaissent : le minimum et le maximum du champ, les
+valeurs juste à côté, zéro, et $+1$ et $-1$. Il ajoute des cas où tous les signaux sont au
+maximum, au minimum, puis alternés, pour repérer deux signaux qui se chevauchent. Le
+tableau~\ref{tab:exemple-cas} en montre quatre, pour la consigne de couple de N1.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{|l|l|l|l|}
+\hline
+\textbf{Couple} & \textbf{Entier ($\div$ 0,1)} & \textbf{Octets attendus} & \textbf{Erreur recherchée} \\ \hline
+\SI{0.1}{N.m} & 1 & \texttt{01 00} & échelle fausse, octets inversés \\ \hline
+\SI{-0.1}{N.m} & $-1$ & \texttt{FF FF} & signe perdu \\ \hline
+\SI{3276.7}{N.m} & 32\,767 & \texttt{FF 7F} & débordement en haut du champ \\ \hline
+\SI{-3276.8}{N.m} & $-32\,768$ & \texttt{00 80} & débordement en bas du champ \\ \hline
+\end{tabular}
+\caption{Quatre des 292 cas de référence (octets 0 et 1 de \texttt{ENERGY\_COMMAND}).}
+\label{tab:exemple-cas}
+\end{table}
+
+Le code C part des valeurs physiques, et ses octets sont comparés un à un à la référence.
+Les 292 cas comprennent deux messages vides (ARM et GO), où le C n'a rien à encoder : il
+est donc comparé sur 290 cas. Deux tests séparés vérifient l'arrondi (une valeur tombant à
+mi-chemin entre deux entiers) et la saturation : une consigne trop grande doit rester au
+maximum du champ, sans déborder sur le signal voisin.
+
+\subsection{Tests du firmware, exécutés sur PC}
+
+Douze programmes en C regroupent 91 cas de test. Le matériel y est remplacé par un faux
+contrôleur CAN, qui note ce que le firmware lui demande. Le
+tableau~\ref{tab:tests-c} résume les principaux.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{2.9cm}|L|L|}
+\hline
+\textbf{Partie testée} & \textbf{Ce que fait le test} & \textbf{Ce qui doit se passer} \\ \hline
+Arbitrage (ARM, GO) & rejoue 1\,000 cycles à trois nœuds, puis des cycles anormaux (GO sans
+  ARM, ordre inversé) & N1 toujours 1\textsuperscript{er}, N2 2\textsuperscript{e}, N3
+  3\textsuperscript{e} ; un cycle anormal est déclaré invalide \\ \hline
+Note de qualité & envoie un flux parfait, puis retire une trame, fausse une somme de
+  contrôle, retarde un envoi, redémarre l'émetteur & 100 pour le flux parfait ; chaque
+  défaut est compté dans la bonne catégorie (P, A ou R) \\ \hline
+Modes de panne & active chaque panne de N4 et attend son échéance & la panne demandée est
+  appliquée, puis le nœud revient seul à la normale \\ \hline
+Tampon de réception & remplit le tampon au-delà de sa capacité & la trame en trop est
+  refusée et comptée ; aucune trame déjà reçue n'est écrasée \\ \hline
+Heartbeat & fait avancer une horloge simulée, jusqu'au retour à zéro du compteur & un
+  envoi par période, sans à-coup au retour à zéro \\ \hline
+Protocole slcan & envoie les commandes de l'adaptateur, puis des lignes mal formées & les
+  trames valides sont comprises, les autres refusées \\ \hline
+\end{tabularx}
+\caption{Principaux tests du firmware (les autres portent sur l'écran, les trames
+périodiques, le comportement d'un nœud et le respect du format CAN 2.0A).}
+\label{tab:tests-c}
+\end{table}
+
+Une vérification supplémentaire cherche dans le code commun toute dépendance aux
+bibliothèques du STM32 (HAL), qui empêcherait de le tester sur PC.
+
+\subsection{Tests du logiciel PC}
+
+Les 120 tests Python utilisent un bus CAN virtuel, en mémoire, sur lequel quatre nœuds
+simulés répondent comme les vrais. Ils couvrent :
+\begin{itemize}
+  \item \textbf{l'ICD} : les 292 cas ci-dessus, et le refus d'une ICD fausse (deux messages
+        au même identifiant, deux signaux qui se chevauchent, plus de 8 octets) ;
+  \item \textbf{les essais du banc} : un essai d'arbitrage normal doit réussir. Le même
+        essai avec un nœud sourd, un ordre inversé ou une horloge non conforme doit
+        échouer ;
+  \item \textbf{la trame bit à bit} : CRC, bourrage, acquittement ;
+  \item \textbf{le décodage d'une courbe d'oscilloscope}, y compris avec du bruit et des
+        fronts lents ;
+  \item \textbf{l'interface, la mesure de qualité et les rapports} produits.
+\end{itemize}
+
+\subsection{Comment sait-on que les tests sont valides ?}
+
+Un test qui réussit toujours ne prouve rien. Trois arguments donnent confiance dans les
+nôtres.
+
+\paragraph{1. Des références extérieures.} La bibliothèque \texttt{cantools}, que nous
+n'avons pas écrite, décode les 292 cas et retrouve les mêmes valeurs. Le calcul du CRC est
+comparé à la valeur de contrôle publiée pour le CRC-15 du CAN (\texttt{0x059E} pour le
+texte « 123456789 »). Enfin, sur le banc réel, l'oscilloscope
+(section~\ref{sec:oscillo}) décode sans erreur les trames de N2.
+
+\paragraph{2. Des erreurs introduites volontairement.} Dans une copie du projet, nous avons
+ajouté 13 erreurs, une par une, et relancé les tests concernés à chaque fois. \textbf{Les
+13 ont été détectées} (exemples au tableau~\ref{tab:mutations}) ; le code d'origine, lui,
+passe tous les tests.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|L|L|}
+\hline
+\textbf{Erreur introduite} & \textbf{Test qui échoue} \\ \hline
+Signe des valeurs négatives perdu au décodage & encodage C \\ \hline
+Échelle du couple : 0,01 au lieu de 0,1 & encodage C \\ \hline
+Paramètre de \texttt{BENCH\_CFG} décalé d'un bit & encodage C, modes de panne \\ \hline
+Tampon plein : écrase au lieu de refuser & tampon, heartbeat \\ \hline
+GO accepté sans ARM & arbitrage \\ \hline
+Somme de contrôle non vérifiée & note de qualité \\ \hline
+Identifiant de plus de 11 bits accepté & slcan \\ \hline
+Polynôme du CRC faux & valeur de contrôle du CRC \\ \hline
+ICD modifiée sans relancer le générateur & code généré à jour \\ \hline
+\end{tabularx}
+\caption{Neuf des 13 erreurs volontaires, toutes détectées.}
+\label{tab:mutations}
+\end{table}
+
+\paragraph{3. Un bug réel transformé en test.} Le 24 novembre, sur le banc, le compteur de
+trames perdues s'envolait à chaque redémarrage d'un nœud voisin : le saut de son compteur
+de trame était pris pour des pertes. Le bug a été corrigé, et un test rejoue désormais ce
+redémarrage. Remettre l'ancien comportement fait échouer ce test : c'est l'une des 13
+erreurs volontaires.
+
+\paragraph{Ce que ces tests ne prouvent pas.} Ils vérifient la logique, pas le matériel :
+ni le débit réel, ni le câblage, ni les tensions. Sur le bus virtuel, il n'y a pas
+d'arbitrage électrique : le test vérifie que le logiciel \emph{mesure} bien l'ordre des
+trames, pas que le bus le respecte. Enfin, une erreur dans l'ICD elle-même, par exemple
+une mauvaise unité, serait reproduite partout à l'identique ; seule une relecture peut la
+trouver. C'est le rôle des tests T1 à T7 de compléter cette vérification sur le banc réel.
+
+\section{Logiciel PC et simulation}
+
+Le logiciel PC (\texttt{canbench}, en Python) observe le bus, interroge un nœud précis,
+pilote les tests et enregistre les rapports de qualité.
+
+Les premiers échanges sur le banc réel ont été faits avec un firmware de mise au point,
+antérieur à l'ICD, dont les identifiants ne font pas partie du standard
+(figure~\ref{fig:dialogue}). N1 envoie « M'entends tu ? » sur \texttt{0x0A1} toutes les
+\SI{5}{s}, N2 répond « Oui » sur \texttt{0x0A2}, et N1 conclut « Très bien ». Le PC peut
+aussi appeler un nœud par une trame \texttt{0x0B0} (octet 0 = numéro du nœud) ; le nœud
+appelé répond « Ici Nn » sur \texttt{0x0B0} + $n$ (\texttt{0x0B1}, \texttt{0x0B2}). Le
+texte en clair rend chaque échange lisible sans décodeur.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.76\linewidth]{dialogue_n1_n2.png}\\[2mm]
+  \includegraphics[width=0.76\linewidth]{appels_pc.png}
+  \caption{Firmware de mise au point, vu par notre logiciel. En haut : dialogue entre N1
+  et N2. En bas : le PC appelle N1 puis N2, qui répondent.}
+  \label{fig:dialogue}
+\end{figure}
+
+\paragraph{Simulation 3D.} Pour avancer sans attendre le matériel, le banc a aussi été
+simulé dans un navigateur (figure~\ref{fig:simu}), en JavaScript avec la bibliothèque 3D
+three.js. Le simulateur reproduit le bus CAN au bit près : format des trames, CRC,
+bourrage, acquittement, arbitrage entre nœuds qui démarrent ensemble, compteurs d'erreurs
+et passage en \emph{bus-off}. Les messages y sont encodés à partir de la même ICD, et
+l'encodeur est vérifié contre les mêmes vecteurs de référence que le firmware. On y
+manœuvre les interrupteurs SW1 à SW3 du boîtier de fautes, on y envoie des ordres
+\texttt{BENCH\_CFG} et on y lance le test d'arbitrage. Les modèles 3D viennent de KiCad :
+l'adaptateur est exporté de son vrai PCB. La simulation a servi à mettre au point les
+tests et le logiciel PC ; elle ne remplace pas les mesures sur le banc réel : la panne de
+SW1, par exemple, y est modélisée de façon arbitraire.
+
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.46\linewidth]{simulation_3d.png}
+  \caption{Simulation 3D du banc dans le navigateur : les trames circulent sur le bus, et
+  l'état de chaque nœud est affiché en direct.}
+  \label{fig:simu}
+\end{figure}

@@ -1,0 +1,42 @@
+% =====================================================================
+\chapter{Démarche responsable}
+\label{chap:rse}
+% =====================================================================
+
+\section{Impacts et mesures}
+
+Le premier impact du projet est la fabrication des cartes : extraction de métaux et de
+terres rares, gravure chimique des PCB, transport depuis l'étranger. Il est à la fois
+environnemental (pollution des sols et de l'air) et sociétal (conditions de travail dans
+les mines).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{3.2cm}|L|c|c|c|P{4cm}|}
+\hline
+\textbf{Élément} & \textbf{Enjeu / impact} & \textbf{Env.} & \textbf{Soc.} & \textbf{Gouv.} &
+  \textbf{Mesures retenues} \\ \hline
+Fabrication des PCB, puces neuves & métaux, terres rares, gravure, chimie ; conditions
+  de travail dans les mines & X & X & & réemploi du stock, relecture avant fabrication,
+  quantités raisonnées \\ \hline
+Banc partagé & un seul banc pour quatre projets au lieu d'un par projet & X & & &
+  standard commun, banc mutualisé \\ \hline
+Simulation avant fabrication & une carte ratée est à la fois un déchet et un délai & X &
+  & & tests et simulation avant toute commande \\ \hline
+Protections électriques & moins de cartes et de ports PC grillés, donc moins de
+  déchets & X & & & fusible réarmable, protection ESD, transceiver \SI{3.3}{V} \\ \hline
+Architecture modulaire & réparer une pièce au lieu de tout jeter & X & & &
+  borniers, cartes enfichables, Nucleo réutilisables \\ \hline
+IA générative et cloud & énergie et eau des centres de données ; données des
+  partenaires & X & & X & usage raisonné, aucune donnée confidentielle en ligne \\ \hline
+Outils libres, documentation ouverte & accès égal pour tous les étudiants ;
+  transmission aux promotions suivantes & & X & &
+  dépôt public, logiciels gratuits, documentation en français \\ \hline
+Traçabilité et achats & décisions vérifiables ; achats responsables & & & X &
+  choix et abandons tracés dans le dépôt ; fournisseurs acceptés par l'école ; usage de
+  l'IA déclaré et relu \\ \hline
+Sécurité du banc & protège les étudiants & & X & & alimentation USB \SI{5}{V}, pannes
+  contrôlées et bornées dans le temps \\ \hline
+\end{tabularx}
+\caption{Impacts environnementaux, sociétaux et de gouvernance.}
+\end{table}

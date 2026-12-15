@@ -1,0 +1,292 @@
+% =====================================================================
+\chapter{Conception des cartes}
+\label{chap:cartes}
+% =====================================================================
+
+Le groupe a conçu deux cartes sous KiCad, en suivant les règles de l'école pour une
+carte 2 couches. Ni l'une ni l'autre n'était prévue au départ : la carte porteuse répond
+à l'instabilité des fils volants, et l'adaptateur USB-CAN remplace le CANable
+(section~\ref{sec:canable}).
+
+% ---------------------------------------------------------------------
+\section{La carte porteuse}
+% ---------------------------------------------------------------------
+
+\subsection{Rôle et vue d'ensemble}
+
+Le premier banc était câblé en fils Dupont. Ils se débranchent au moindre geste, et la
+mesure a montré qu'un simple contact faisait passer tout le bus en \emph{bus-off}
+(section~\ref{sec:panne}). La carte porteuse soude tout ce qui était câblé à la main :
+seule la Nucleo s'y enfiche.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.42\linewidth]{porteuse_3d.png}
+  \caption{Carte porteuse v0.4, vue 3D du dessus.}
+  \label{fig:porteuse}
+\end{figure}
+
+\paragraph{Une carte adaptable.} La carte porteuse est conçue pour s'adapter aux besoins
+sans être refaite ni recommandée :
+\begin{itemize}
+  \item \textbf{une seule carte pour tous les nœuds} : le même PCB sert à N1, N2, N3 et N4 ;
+        l'écran et le capteur se montent seulement là où ils sont utiles ;
+  \item \textbf{terminaison au choix} : un cavalier (J7) l'active ou la retire selon la
+        place de la carte sur le bus ;
+  \item \textbf{options à souder} : des résistances de \SI{0}{\ohm} permettent de piloter
+        le mode du transceiver (R7, R8) ou d'utiliser un écran au brochage différent (R9,
+        R10), et des emplacements vides sont prévus pour les tirages I2C (R4, R5).
+\end{itemize}
+Si un besoin change, on déplace un cavalier ou une résistance au lieu de relancer une
+fabrication de plusieurs semaines.
+
+Huit cartes ont été commandées : quatre pour les nœuds, quatre de rechange ou pour de
+futurs nœuds. Le coût d'un PCB supplémentaire est faible devant les frais fixes de
+fabrication, et une soudure ratée ne bloque alors pas le banc. La vue 3D de KiCad a
+permis de vérifier l'encombrement (écran et capteur debout au bord de la carte) avant la
+commande.
+
+\subsection{La Nucleo et le transceiver}
+
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}[b]{0.47\linewidth}
+    \centering\includegraphics[width=\linewidth]{porteuse_nucleo.png}
+    \caption{\textcircled{\scriptsize 1} Connecteurs CN3 et CN4 de la Nucleo.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.47\linewidth}
+    \centering\includegraphics[width=\linewidth]{porteuse_transceiver.png}
+    \caption{\textcircled{\scriptsize 2} Transceiver TJA1051T/3.}
+  \end{subfigure}
+  \caption{Carte porteuse : Nucleo et transceiver.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{TX sur PA12, RX sur PA11} : ce sont les broches du contrôleur FDCAN sur
+        cette Nucleo.
+  \item \textbf{VCC = \SI{5}{V}} fixe les niveaux de la ligne CAN ; \textbf{VIO =
+        \SI{3.3}{V}} alimente les sorties vers le STM32. Sans VIO, la sortie RX reste à
+        l'état bas : c'est la panne vécue sur le banc.
+  \item \textbf{C1, C2 (\SI{100}{nF})} découplent VCC et VIO au plus près des broches.
+        À chaque bit, le transceiver tire un à-coup de courant que le condensateur
+        fournit localement ; il filtre aussi les parasites ramenés par les fils.
+  \item \textbf{Broche S} (mode) : 0 = fonctionnement normal, 1 = écoute seule. R7
+        (\SI{0}{\ohm}, montée) la relie à la masse ; R8 (non montée) permettrait de la
+        piloter depuis PB6.
+\end{itemize}
+
+\subsection{Bus, terminaison et voyants}
+
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}[b]{0.5\linewidth}
+    \centering\includegraphics[width=\linewidth]{porteuse_bornier.png}
+    \caption{\textcircled{\scriptsize 3} Bornier du bus et terminaison.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.42\linewidth}
+    \centering\includegraphics[width=\linewidth]{porteuse_voyants.png}
+    \caption{\textcircled{\scriptsize 5} Voyants d'état.}
+  \end{subfigure}
+  \caption{Carte porteuse : bus et voyants.}
+\end{figure}
+
+La terminaison \SI{120}{\ohm} (R1) n'est active qu'avec un cavalier sur J7 : on ne la
+pose que sur les deux cartes situées aux bouts du bus, pour obtenir exactement
+\SI{60}{\ohm}. Sur N4, J7 est câblé vers l'interrupteur SW1 du boîtier de fautes.
+
+Les voyants montrent sans PC l'état du contrôleur CAN, défini par ses compteurs d'erreurs
+(section~\ref{sec:can-erreurs}) : \textbf{ERR} (rouge, PA0) s'allume quand la carte est
+\emph{error-passive}, \textbf{BUS-OFF} (jaune, PA1) quand elle s'est retirée du bus.
+Le courant dans une LED vaut $I = (3{,}3 - 1{,}9)\,\mathrm{V} / \SI{1}{k\ohm} \approx
+\SI{1.4}{mA}$, où \SI{1.9}{V} est sa tension de seuil : largement sous le courant maximal
+d'une broche.
+
+\subsection{Écran OLED et capteur MPU-6050}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.55\linewidth]{porteuse_i2c.png}
+  \caption{\textcircled{\scriptsize 4} Écran OLED SSD1306 et MPU-6050 sur le même bus
+  I2C.}
+\end{figure}
+
+L'écran affiche les compteurs de qualité du nœud (trames perdues, abîmées, en retard)
+sans PC. Le MPU-6050 (accéléromètre et gyroscope 3 axes) fournit à N2 de vraies mesures
+pour son message \texttt{IMU\_SPEED}. Les deux modules partagent un seul bus I2C (SCL sur
+PA15, SDA sur PB7) grâce à des adresses différentes : \texttt{0x3C} pour l'écran,
+\texttt{0x68} pour le capteur.
+
+\begin{itemize}
+  \item \textbf{XDA, XCL} : second bus I2C du MPU-6050, prévu pour une boussole ; non
+        utilisé.
+  \item \textbf{AD0} : choisit l'adresse (masse $\to$ \texttt{0x68}, \SI{3.3}{V} $\to$
+        \texttt{0x69}).
+  \item \textbf{INT} : signal « mesure prête » vers PB0, pour lire le capteur au bon
+        moment.
+  \item \textbf{R9, R10 (\SI{0}{\ohm})} : amènent la masse (broche 1) et le \SI{3.3}{V}
+        (broche 2) à l'écran. Selon les modèles, l'ordre GND/VCC est inversé : il suffit
+        alors de retirer R9 et R10 et de croiser deux fils, sans refaire la carte.
+  \item \textbf{R4, R5} (tirages I2C) ne sont pas montées : les modules les portent déjà.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{L'adaptateur USB-CAN}
+% ---------------------------------------------------------------------
+
+\subsection{Vue d'ensemble}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.36\linewidth]{adaptateur_3d.png}
+  \caption{Adaptateur USB-CAN v0.3, rendu 3D.}
+\end{figure}
+
+L'adaptateur a la taille d'une clé USB (\SI{60}{mm} $\times$ \SI{30}{mm}), avec des composants sur les
+deux faces et une fiche USB-A qui se branche directement sur le PC. Trois exemplaires ont
+été commandés : un pour le banc et deux de rechange, les composants CMS fins étant
+délicats à souder.
+
+\subsection{USB, protection et pont série}
+
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}[b]{0.66\linewidth}
+    \centering\includegraphics[width=\linewidth]{adaptateur_usb.png}
+    \caption{\textcircled{\scriptsize 1} USB, fusible, protection, régulateur.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.3\linewidth}
+    \centering\includegraphics[width=\linewidth]{adaptateur_ch340c.png}
+    \caption{\textcircled{\scriptsize 2} CH340C.}
+  \end{subfigure}
+  \caption{Adaptateur : entrée USB et pont série.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{F1, fusible réarmable \SI{500}{mA}} : c'est le courant maximal d'un port
+        USB 2.0. En cas de court-circuit, il coupe avant d'abîmer le PC, puis se referme
+        en refroidissant.
+  \item \textbf{U5, USBLC6-2SC6} : la clé est manipulée, donc exposée à l'électricité
+        statique ; U5 dérive les décharges de D+ et D$-$ vers la masse.
+  \item \textbf{U4, régulateur \SI{3.3}{V}} : le STM32 et le CH340C fonctionnent en
+        \SI{3.3}{V}, l'USB fournit \SI{5}{V}.
+  \item \textbf{U2, CH340C} : pont USB-série. Il est peu coûteux et a un oscillateur
+        intégré, donc pas besoin de quartz (contrairement au CH340G et son quartz
+        \SI{12}{MHz}). Il permet aussi de programmer le STM32 sans sonde, par son
+        chargeur intégré, en maintenant le bouton BOOT0.
+\end{itemize}
+
+\paragraph{Échauffement du régulateur.} Un régulateur linéaire dissipe en chaleur l'écart
+entre ses tensions d'entrée et de sortie, multiplié par le courant. Avec une consommation
+estimée à \SI{55}{mA} (STM32, CH340C et LED, non mesurée) :
+\[
+  P = (5 - 3{,}3)\,\mathrm{V} \times \SI{55}{mA} \approx \SI{0.1}{W}
+\]
+\SI{0.1}{W} en boîtier SOT-223 ne demande aucun radiateur.
+
+\subsection{STM32 et quartz 8 MHz}
+\label{sec:quartz-adapt}
+
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}[b]{0.6\linewidth}
+    \centering\includegraphics[width=\linewidth]{adaptateur_stm32.png}
+    \caption{\textcircled{\scriptsize 3} STM32G431KBT6 et découplages.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.36\linewidth}
+    \centering\includegraphics[width=\linewidth]{adaptateur_quartz_pcb.png}
+    \caption{Routage autour du quartz Y1.}
+  \end{subfigure}
+  \caption{Adaptateur : microcontrôleur et horloge.}
+\end{figure}
+
+L'adaptateur est un nœud du bus comme les autres et doit respecter la même tolérance de
+\SI{0.485}{\percent} : il a son propre quartz \SI{8}{MHz}, dont la PLL tire la même
+horloge CAN de \SI{80}{MHz} que les nœuds (annexe~\ref{ann:bit}). Le pont CH340C, lui,
+n'en a pas besoin : sa liaison série se recale sur le bit de départ de chaque octet, donc
+l'erreur ne s'accumule que sur une dizaine de bits, et une liaison série tolère quelques
+pourcents d'écart. Les condensateurs de
+\SI{100}{nF} filtrent les parasites rapides, celui de \SI{4.7}{\micro F} sert de réserve.
+
+Le quartz est placé face aux broches PF0/PF1, avec des pistes d'environ \SI{4}{mm}, entouré d'un anneau de masse, sans
+via ni piste en dessous : des pistes courtes captent moins de parasites et l'oscillation
+reste stable. Les deux condensateurs de charge C10 et C11 (\SI{22}{pF}) sont vus en
+série, plus la capacité des pistes estimée à \SI{5}{pF} :
+\[
+  C_L \approx \frac{22 \times 22}{22 + 22} + 5 = \SI{16}{pF}
+\]
+Un quartz est spécifié pour une capacité de charge nominale donnée : les quartz
+\SI{8}{MHz} en boîtier 5032 courants sont annoncés entre \SI{12}{pF} et \SI{20}{pF}, le
+plus souvent \SI{18}{pF}. La référence exacte n'est pas encore fixée : on prendra un
+quartz à $C_L = \SI{16}{pF}$, pour lequel \SI{22}{pF} est la bonne valeur, ou on
+recalculera $C = 2\,(C_L - \SI{5}{pF})$, soit \SI{27}{pF} pour un quartz à \SI{18}{pF}.
+Même un écart de quelques picofarads ne décale la fréquence que de quelques dizaines de
+ppm, cent fois moins que la tolérance de \SI{0.485}{\percent}.
+
+\subsection{Transceiver et bornier}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.62\linewidth]{adaptateur_transceiver.png}
+  \caption{\textcircled{\scriptsize 4} TJA1051T/3, terminaison JP1 et bornier J2.}
+\end{figure}
+
+L'adaptateur reprend le TJA1051T/3 des nœuds : une seule référence, déjà validée. Sa
+broche S est ici pilotée par PA4. En mode écoute seule, l'adaptateur n'émet rien, pas
+même l'acquittement : le PC observe le bus sans le modifier. JP1 active la terminaison
+quand l'adaptateur est en bout de bus, ce qui est souvent le cas. Le bornier à vis J2
+suit l'ordre H, L, masse de l'adaptateur ZLG : les deux sont interchangeables sans risque
+d'inversion (risque N3).
+
+% ---------------------------------------------------------------------
+\section{Relecture et fabrication}
+\label{sec:relecture}
+% ---------------------------------------------------------------------
+
+Une erreur sur un PCB fabriqué à l'étranger coûte plusieurs semaines. Avant la commande,
+les deux cartes ont été relues par M.~Barès, enseignant de l'école, et ses remarques ont
+été appliquées (tableau~\ref{tab:relecture} et figure~\ref{fig:pcb}).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{|P{3.4cm}|P{3.2cm}|P{3.2cm}|L|}
+\hline
+\textbf{Point relu} & \textbf{Adaptateur} & \textbf{Carte porteuse} & \textbf{Pourquoi} \\ \hline
+Vias de masse & 18 $\to$ 53 & 9 $\to$ 43 &
+  relient les plans de masse des deux faces : le courant revient par un chemin court. \\ \hline
+Pistes sur la face du dessous & \SI{388}{mm} $\to$ \SI{114}{mm} & \SI{245}{mm} $\to$
+  \SI{28}{mm} & chaque piste coupe le plan de masse et force des détours. \\ \hline
+Paire CAN & routée en paire & \SI{15}{mm}, côte à côte &
+  mêmes parasites sur H et L, qui s'annulent. \\ \hline
+Quartz & pistes de \SI{4}{mm}, anneau de garde & — & protège l'horloge dont dépend tout le bus. \\ \hline
+Découplages du STM32 & au pied des broches & — &
+  efficaces seulement au plus près de la broche. \\ \hline
+LED d'erreur & ajoutée sur PA8 & déjà présente & état visible sans PC. \\ \hline
+Vernis épargne & ajouté & ajouté &
+  isole le cuivre et évite les ponts de soudure. \\ \hline
+\end{tabularx}
+\caption{Modifications apportées après la relecture.}
+\label{tab:relecture}
+\end{table}
+
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}[b]{0.56\linewidth}
+    \centering\includegraphics[width=\linewidth]{porteuse_pcb.png}
+    \caption{Carte porteuse.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.4\linewidth}
+    \centering\includegraphics[width=\linewidth]{adaptateur_pcb_routage.png}
+    \caption{Adaptateur USB-CAN.}
+  \end{subfigure}
+  \caption{Routage final des deux cartes (faces avant et arrière superposées) : plans de
+  masse, vias de couture et paire CAN.}
+  \label{fig:pcb}
+\end{figure}
+
+\paragraph{Fichiers de fabrication.} L'école traite les demandes par des scripts
+automatisés : elle demande un zip ne contenant que les Gerber et les fichiers de perçage.
+Le fabricant a bloqué la production de l'adaptateur parce que le premier zip n'incluait
+pas les deux couches de vernis (\texttt{F\_Mask}, \texttt{B\_Mask}). Un zip corrigé,
+incluant ces deux couches, a été renvoyé ; la carte
+porteuse avait connu le même oubli, corrigé le 4 décembre. \textbf{Leçon} : vérifier la
+liste des couches attendues par le fabricant avant chaque envoi.

@@ -1,0 +1,124 @@
+% =====================================================================
+%  RAPPORT DE PROJET — BANC DE TEST CAN
+%  Groupe 69 — ENSEA, FISE 2A — Projet 2A 2026-2027
+%  Compilation : latexmk -pdf rapport_G69.tex   (ou pdflatex, 2 passes)
+%
+%  Les tableaux de l'ICD sont repris tels quels des fichiers générés par
+%  tools/codegen (../banc-can/docs/latex) : ne pas les recopier ici.
+% =====================================================================
+\documentclass[10pt,a4paper]{report}  % 10 pt comme les CR de TP
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}  % Computer Modern en vectoriel, comme les CR de TP
+\usepackage[french]{babel}
+\usepackage[margin=2cm,headheight=14pt]{geometry}  % marges des CR de TP
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage[table]{xcolor}
+\usepackage{siunitx}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{enseatitlepage}  % page de garde ENSEA (comme les CR de TP)
+\usepackage[hidelinks]{hyperref}
+
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathmorphing,decorations.pathreplacing}
+\sisetup{locale=FR,per-mode=symbol}
+\graphicspath{{images/}}
+
+% ---------- Métadonnées ----------
+\newcommand{\docref}{G69-RAP-001}
+\newcommand{\docversion}{v1.0}
+\newcommand{\docdate}{15 décembre 2026}
+
+% ---------- Couleurs (charte proche de la présentation) ----------
+\definecolor{bordeaux}{RGB}{140,20,50}
+\definecolor{bleu}{RGB}{46,117,182}
+\definecolor{gris}{RGB}{110,110,110}
+\definecolor{fondgris}{RGB}{242,242,242}
+\definecolor{vert}{RGB}{56,142,60}
+\definecolor{orange}{RGB}{230,126,34}
+\definecolor{rouge}{RGB}{192,0,0}
+\definecolor{violet}{RGB}{112,48,160}
+\definecolor{todo}{RGB}{180,60,60}
+
+
+% ---------- Titres ----------
+\titleformat{\chapter}[hang]{\Huge\bfseries}{\thechapter}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{-20pt}{18pt}
+\titleformat{\section}{\Large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+
+% ---------- En-tête / pied ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Banc de test CAN — Rapport de projet}
+\rhead{\small \docref{} — \docversion}
+\lfoot{\small Groupe 69 — ENSEA, FISE 2A}
+\rfoot{\small Page \thepage/\pageref{LastPage}}
+\fancypagestyle{plain}{\fancyhf{}\rfoot{\small Page \thepage/\pageref{LastPage}}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Divers ----------
+% Tableaux quadrillés comme dans les CR de TP. Les tableaux générés par
+% tools/codegen utilisent booktabs : leurs filets deviennent des \hline.
+\renewcommand{\toprule}{\hline}
+\renewcommand{\midrule}{\hline}
+\renewcommand{\bottomrule}{\hline}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,frame=single,
+        backgroundcolor=\color{fondgris},rulecolor=\color{gris},
+        literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c{c}}}1 {É}{{\'E}}1}
+
+% Encadré « à retenir »
+\newcommand{\aretenir}[1]{%
+  \par\smallskip\noindent\colorbox{fondgris}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+  \small\textbf{À retenir.} #1}}\par\smallskip}
+
+\hypersetup{pdftitle={Banc de test CAN -- Rapport de projet},
+  pdfauthor={Samuel Gomri, Dylan Kiati, Hugo Mathoux},pdfsubject={ENSEA, projet 2A, groupe 69}}
+
+\begin{document}
+
+% =====================================================================
+%  PAGE DE TITRE
+% =====================================================================
+% Même page de garde que les comptes rendus de TP (enseatitlepage.sty).
+\title{Banc de test CAN}
+\subtitle{Conception d'une électronique modulaire autour d'un bus CAN}
+\subject{Rapport de projet 2A — état au \docdate}
+\degree{Encadrants : Yves Heckel, Julien Seigneurbieux\\Référence \docref{}, \docversion{}}
+\titlehead{ENSEA — FISE 2A — Projet 2A 2026-2027}
+\author{Groupe 69 : Samuel Gomri, Dylan Kiati, Hugo Mathoux}
+\date{\docdate}
+\maketitle
+
+\tableofcontents
+
+\input{chapitres/01_introduction}
+\input{chapitres/02_cahier_des_charges}
+\input{chapitres/03_architecture}
+\input{chapitres/04_cartes}
+\input{chapitres/05_logiciel}
+\input{chapitres/06_essais}
+\input{chapitres/07_gestion}
+\input{chapitres/08_rse}
+\input{chapitres/09_bilan}
+
+\appendix
+\input{chapitres/A_annexes}
+
+\end{document}
